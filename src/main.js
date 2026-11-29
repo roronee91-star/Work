@@ -8,6 +8,7 @@ const ESTATE_ON = CONFIG.estate === true, SNOWMAN_ON = CONFIG.snowman === true; 
 import { sharedUniforms, createSky, createMountains, createGround, createCity, createBridges, createSite, createTraffic, FOG_NIGHT, FOG_DAY } from './world.js';
 import { createBuilding, FLOORS, ZONES, zoneAt, HX, HZ, LOT, CEIL, ROOF, ELEV, NOTICE, SPAWN, BOOTHS, ARENA, INVEST, Kit } from './building.js';
 import { createSnowYard, createSnowmen, inYard } from './snowman.js';
+import { createPunchRank } from './punch.js';
 import { createFurnShop, createFurnUI, furnById, drawFurn, drawBoxes, footprint, MAX_FURN, FURN_SHOP } from './furniture.js';
 import { createGarden, STREAM } from './garden.js';
 import { createDuel, SWORD, BOT_NAME } from './duel.js';
@@ -376,6 +377,8 @@ scene.add(snowField.group);
 // ⛄ 눈사람 마당 (눈싸움장 서쪽): 굴리기 · 쌓기 · 얼굴 그리기 · 부수기(만든 사람만)
 const snowYard = createSnowYard(SNOWMAN_ON ? bld.floors[0].colliders : []);
 if (SNOWMAN_ON) scene.add(snowYard.group);
+// 🥊 샌드백 '오늘의 순위' (2층 엘리베이터 정면 전광판 · 새 1등 알림)
+const punchRank = createPunchRank({ supa, money, me, board: bld.punchBoard, send: (e) => net?.sendEvent(e), onFloor2: () => mode === 'office' && player.floor === 1, sys: (t) => sysMessage(t) });
 const snowmen = createSnowmen({ $, scene, me, supa, colliders: bld.floors[0].colliders, player: () => player, forward: () => [Math.sin(player.ry), Math.cos(player.ry)],
   send: (e) => net?.sendEvent(e), sys: (t) => sysMessage(t), beep: () => playBeep(990, 0.18), thump: () => playThump(), openModal: (id) => openModal(id), closeModals: () => closeModals(),
   walletKey: (n) => money.keyFor(n), near: () => SNOWMAN_ON && (mode !== 'office' || player.floor === 0), changed: () => GRIDS.delete(0) });
@@ -663,7 +666,7 @@ function enter() {
   placeAvatar(myAvatar, player);
   me.jt = Date.now();
   net = connect(me, {
-    onState, onChat: receiveChat, onLeave: removePeer, onSync: (scope) => { sendState(true, scope === 'all'); race.announce(); } /* 새로 온 사람에게 내 레이스 참가도 알림 */, onEvent: (e) => { duel.onEvent(e); reqs.onEvent(e); rideEvent(e); snowFight.onEvent(e); race.onEvent(e); estate.onEvent(e); snowmen.onEvent(e); },
+    onState, onChat: receiveChat, onLeave: removePeer, onSync: (scope) => { sendState(true, scope === 'all'); race.announce(); } /* 새로 온 사람에게 내 레이스 참가도 알림 */, onEvent: (e) => { duel.onEvent(e); reqs.onEvent(e); rideEvent(e); snowFight.onEvent(e); race.onEvent(e); estate.onEvent(e); snowmen.onEvent(e); punchRank.onEvent(e); },
     onStatus(text, online) { $('netText').textContent = text; $('netDot').classList.toggle('on', online); },
   });
   sysMessage(returning
@@ -1596,6 +1599,7 @@ function endGame() {
   playBeep(523, 0.15); setTimeout(() => playBeep(784, 0.3), 160);
   const m = { id: me.id, name: me.name, color: me.color, text: `🥊 ${game.booth.i + 1}번 부스 샌드백 ${game.score}점!${newBest ? ' (최고 기록)' : ''}`, scope: 'all', ts: Date.now() };
   net?.sendChat(m); showChat(m);
+  punchRank.submit(game.score); // 🥊 오늘의 순위에 올리기 (새 1등이면 모두에게 알림)
 }
 function quitGame() {
   game.on = false; game.phase = 'idle';
@@ -1865,6 +1869,7 @@ function frame() {
   updateSparks(dt);
   snowFight.update(dt);
   if (SNOWMAN_ON) snowmen.update(dt);
+  punchRank.update(dt);
   { const y = SNOWMAN_ON && mode === 'office' && inYard(player.floor, player.x, player.z); $('btnRoll').hidden = !(y && isTouch); if (y !== yardWas) { yardWas = y; if (y) sysMessage('⛄ 눈사람 마당이에요! F 키(휴대폰은 ⛄ 버튼)로 눈덩이를 만들어 굴려요. 큰 덩이를 놓고 작은 덩이를 굴려 와서 부딪히면 눈사람!'); } }
   race.tick(); raceTrack.update(now); partyStage.update(now);
   if (myAvatar && !race.driving && !race.running) { const inZ = inRaceZone(player.floor, player.x, player.z); if (inZ !== race.joined) inZ ? race.join() : race.leave(); } // 🏁 칸 안 = 참가
@@ -1911,5 +1916,5 @@ requestAnimationFrame(() => {
 
 // 테스트용 훅
 // 🛡 11-26: 개발자 콘솔에서 돈 · 결투를 건드릴 수 있던 통로 → 서버 없는 로컬 데모(점검용)에서만 열어 둠
-if (!supa || /^(127\.0\.0\.1|localhost)$/.test(location.hostname)) window.__work = { snowmen, estate, goHome, leaveHome, village, furnShop, furnUI, decoOpen, decoClose, decoTake, decoTap, decoRotate, nearWhat, danceTap, sitDown, race, advent, snowFight, shop, shopUI, money, ride, rideJoin, sleigh, FLY, duel, findPath, get mode() { return mode; }, get av() { return myAvatar; }, toggleDay, game, bld, collide, get day() { return dayVal; }, player, cam, orbit, peers, enter, keys, goFloor, chooseFloor };
+if (!supa || /^(127\.0\.0\.1|localhost)$/.test(location.hostname)) window.__work = { punchRank, snowmen, estate, goHome, leaveHome, village, furnShop, furnUI, decoOpen, decoClose, decoTake, decoTap, decoRotate, nearWhat, danceTap, sitDown, race, advent, snowFight, shop, shopUI, money, ride, rideJoin, sleigh, FLY, duel, findPath, get mode() { return mode; }, get av() { return myAvatar; }, toggleDay, game, bld, collide, get day() { return dayVal; }, player, cam, orbit, peers, enter, keys, goFloor, chooseFloor };
 window.__workMain = true;

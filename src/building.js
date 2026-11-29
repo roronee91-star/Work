@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CONFIG } from './config.js';
+import { drawPunchBoard } from './punchboard.js';
 
 export const FLOORS = [
   { label: '1F', name: '로비·카페', y: 0 },
@@ -41,7 +42,7 @@ export function zoneAt(f, x, z) {
   if (f === 4 && x > 6.45 && x < 9.8 && z > 0.65 && z < 5.25) return 'party'; // 🪩 옥상 파티 무대 (party.js PARTY)
   if (f === 0 && (Math.abs(x) > LOT + 1 || Math.abs(z) > LOT + 1)) return 'race'; // 회사 밖 도로 (레이스 중)
   if (f === 0 && x > SNOW.x0 && x < SNOW.x1 && z > SNOW.z0 && z < SNOW.z1) return 'snow';
-  if (SNOWMAN && f === 0 && x > -23 && x < -11.5 && z > -25 && z < -11.5) return 'yard'; /* ⛄ 눈사람 마당 (snowman.js YARD) */
+  if (SNOWMAN && f === 0 && Math.hypot(x, z - 17) < 5.9) return 'yard'; /* ⛄ 눈사람 마당 = 광장 가운데 (snowman.js YARD, 11-29 옮김) */
   if (f === 0 && x > 17.5 && x < 25.5 && z > -8 && z < 0) return 'shop'; /* 👜 부티크 안 (shop.js SHOP) */
   if (ESTATE && f === 0 && x > 17.5 && x < 25.5 && z > -21 && z < -12) return 'furn'; /* 🛋 가구점 안 (furniture.js FURN_SHOP) */
   if (f === 0 && (Math.abs(x) > HX || Math.abs(z) > HZ)) return 'garden';
@@ -822,6 +823,7 @@ export function createBuilding() {
   }
 
   // ---------- 2F 업무 공간 (16자리) ----------
+  let punchCanvas, punchTex;
   {
     const F = floors[1], { kit: k, col, group } = F;
     SEATS = F.seats;
@@ -908,17 +910,16 @@ export function createBuilding() {
     }
     DESK = false;
     pendant(k, -9.2, 2.1); pendant(k, -9.2, 4.2);
-    // 화이트보드 (책상 쪽을 바라봄)
-    k.box(2.6, 1.3, 0.05, -1, 0.9, 4.6, M.white); k.box(0.06, 0.9, 0.06, -2.2, 0, 4.6, M.metal); k.box(0.06, 0.9, 0.06, 0.2, 0, 4.6, M.metal);
-    col(-2.3, 4.5, 0.3, 4.7, true);
-    const wb = canvasTex(512, 256, (ctx) => {
-      ctx.fillStyle = '#f4f4f2'; ctx.fillRect(0, 0, 512, 256);
-      ctx.font = `600 30px ${FONT}`; ctx.fillStyle = '#2a62c9'; ctx.fillText('이번 주 할 일', 24, 44);
-      ctx.fillStyle = '#333'; ctx.font = `400 24px ${FONT}`;
-      ['☐ 메타버스 사옥 오픈', '☐ 주간 회의 준비', '☑ 커피 머신 청소'].forEach((t, i) => ctx.fillText(t, 30, 96 + i * 44));
-      ctx.strokeStyle = '#d23'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(420, 160, 50, 0, 6.28); ctx.stroke();
-    });
-    panel(group, wb, 2.5, 1.2, -1, 1.55, 4.57, Math.PI, false);
+    // 🥊 샌드백 '오늘의 순위' 전광판 — 동쪽 벽(엘리베이터에서 내리면 바로 정면), 11-29 화이트보드 대신
+    {
+      const wx = HX - 0.16, wz = -0.3, bw = 2.8, bh = bw * 580 / 1280, by = 1.8;
+      k.box(0.12, CEIL, 3.6, wx, 0, wz, M.white); col(wx - 0.1, wz - 1.85, HX, wz + 1.85, true);              // 창 앞에 세운 흰 벽
+      k.box(0.06, bh + 0.12, bw + 0.12, wx - 0.08, by - bh / 2 - 0.06, wz, M.black);                          // 화면 테두리
+      punchCanvas = document.createElement('canvas'); punchCanvas.width = 1280; punchCanvas.height = 580;
+      punchTex = new THREE.CanvasTexture(punchCanvas); punchTex.colorSpace = THREE.SRGBColorSpace;
+      drawPunchBoard(punchCanvas, []); punchTex.needsUpdate = true;
+      panel(group, punchTex, bw, bh, wx - 0.115, by, wz, -Math.PI / 2);
+    }
     // 창가 작은 회의 테이블
     roundTable(k, col, 6.5, 0, 3.6, 0.65, 0.74, M.oak);
     slatArc(k, col, 6.5, 3.6, 1.95, Math.PI * 1.12, Math.PI * 1.88);
@@ -1269,6 +1270,7 @@ export function createBuilding() {
     floors,
     notice: { canvas: noticeCanvas, texture: noticeTex },
     investBoard: { canvas: investCanvas, texture: investTex },
+    punchBoard: { canvas: punchCanvas, texture: punchTex },
     bags,
     // 무거운 샌드백: 조금만 밀리고 맞은 자리가 움푹 들어갔다 돌아옴 (멀리 날아가지 않게)
     hitBag(i, power) { const b = bags[i]; if (b) { b.vel += power * 0.22; b.squash = Math.min(1, b.squash + 0.55 + power * 0.1); } },

@@ -5,18 +5,23 @@ import { Kit, MATERIALS as M, XM, XMAS, xmasTree, xmasGifts, xmasBulb, polarBear
 
 export { XMAS };
 
-// ---------- 광장 트리 (분수 자리) ----------
+// ---------- 광장 크리스마스 장식 (분수 자리, 대형 트리는 11-29 뺌) ----------
 export function createPlazaTree(garden) {
   const g = new THREE.Group();
   const { x, z } = garden.fountain;
   garden.fountain.water.forEach((m) => (m.visible = false)); // 분수 물은 잠시 쉬고
   garden.fountain.light.color.set(0xffd9a0); garden.fountain.light.position.set(x, 6.5, z + 6); garden.fountain.light.distance = 22; // 밤에 트리를 비추는 따뜻한 조명
   const k = new Kit();
-  k.cyl(3.5, 0.06, x, 0.52, z, XM.snow, 40);                         // 수반에 쌓인 눈
-  xmasTree(k, x, 0.55, z, 13, 0.22, 7);
-  xmasGifts(k, x, z, 18, 3.3, 11, 0.58);
-  polarBear(k, x + 2.0, 0.58, z + 2.55, 1.25, 0.6);
-  polarBear(k, x - 2.3, 0.58, z + 2.2, 0.9, -0.5);
+  if (garden.fountain.on) { /* 분수가 있을 때: 얼어붙은 분수 위 눈 · 선물 · 북극곰 */
+    k.cyl(3.5, 0.06, x, 0.52, z, XM.snow, 40);
+    k.cyl(1.32, 0.09, x, 1.71, z, XM.snow, 28); k.cyl(0.24, 0.12, x, 2.18, z, XM.snow, 12);
+    xmasGifts(k, x, z, 18, 3.3, 11, 0.58);
+    polarBear(k, x + 2.0, 0.58, z + 2.55, 1.25, 0.6);
+    polarBear(k, x - 2.3, 0.58, z + 2.2, 0.9, -0.5);
+  } else { /* 11-29: 가운데는 ⛄ 눈사람 마당 → 선물 더미 · 북극곰은 나무 울타리 바깥 (길 · 벤치는 비움) */
+    [0.35, 1.25, 1.9, 2.8, 3.5, 5.95].forEach((a, i) => xmasGifts(k, x + Math.cos(a) * 6.45, z + Math.sin(a) * 6.45, 3, 0.4, 20 + i, 0.03));
+    for (const [a, sc] of [[4.45, 1.1], [5.0, 0.85]]) { const px = x + Math.cos(a) * 6.45, pz = z + Math.sin(a) * 6.45; polarBear(k, px, 0.03, pz, sc, Math.atan2(px - x, pz - z)); }
+  }
   // 광장 둘레 작은 전구 기둥
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2 + 0.26, r = 8.7, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;

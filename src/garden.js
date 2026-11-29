@@ -60,12 +60,15 @@ export function createGarden(uniforms) {
 
   // ---------- 분수 ----------
   const fx = FOUNTAIN.x, fz = FOUNTAIN.z;
+  const FOUNTAIN_ON = !CONFIG.snowman; /* 11-29: ⛄ 눈사람 마당이 분수(트리) 자리로 → 분수 돌 · 물을 빼고 평평한 눈밭 (snowman.js) */
+  if (FOUNTAIN_ON) {
   k.cyl(3.7, 0.55, fx, 0, fz, stone, 40);
   k.cyl(3.85, 0.08, fx, 0.55, fz, stone, 40);
   k.cyl(0.55, 1.25, fx, 0.4, fz, stone, 20, 0.4);
   k.cyl(1.25, 0.22, fx, 1.5, fz, stone, 28, 1.35);
   k.cyl(0.18, 0.5, fx, 1.7, fz, stone, 10, 0.12);
   colliders.push({ circle: true, cx: fx, cz: fz, r: 3.9, x1: fx - 3.9, z1: fz - 3.9, x2: fx + 3.9, z2: fz + 3.9, tall: false, top: 9, noStand: true }); // 둥근 분수는 둥글게 막음
+  }
   const waterMat = new THREE.MeshStandardMaterial({ color: 0x2d76a6, roughness: 0.08, metalness: 0.25, emissive: 0x0b3550, transparent: true, opacity: 0.92 });
   const water = new THREE.Mesh(new THREE.CircleGeometry(3.45, 40), waterMat);
   water.rotation.x = -Math.PI / 2; water.position.set(fx, 0.5, fz);
@@ -148,7 +151,7 @@ export function createGarden(uniforms) {
     }
   };
   const onPaths = (x, z) => Math.abs(x) < 2.4 || Math.abs(z - fz) < 1.9;
-  ring(4.3, 0.09, onPaths); ring(4.7, 0.085, onPaths);
+  if (!CONFIG.snowman) { ring(4.3, 0.09, onPaths); ring(4.7, 0.085, onPaths); } /* 켜면 ⛄ 눈사람 마당 나무 울타리(snowman.js)가 꽃 고리 자리 */
   // 벤치 (ry = 앉은 사람이 바라보는 방향). 한 벤치에 두 자리
   const bench = (x, z, ry) => {
     const s = Math.sin(ry), c = Math.cos(ry);
@@ -166,8 +169,8 @@ export function createGarden(uniforms) {
   }
   // 꽃밭을 바라보는 벤치 · 나무 그늘 벤치
   bench(-20, 9.3, Math.PI); bench(20, 9.3, Math.PI);
-  if (!CONFIG.snowman) bench(-20, -12.2, Math.PI); if (!CONFIG.estate) bench(22, -12.2, Math.PI); /* 켜면 ⛄ 눈사람 마당 · 🛋 가구점 자리 */
-  bench(13, -20, -Math.PI / 2); if (!CONFIG.snowman) bench(-13, -20, Math.PI / 2); /* 켜면 ⛄ 눈사람 마당 자리 */
+  bench(-20, -12.2, Math.PI); if (!CONFIG.estate) bench(22, -12.2, Math.PI); /* 켜면 🛋 가구점 자리 (⛄ 눈사람 마당은 11-29 분수 광장으로 옮겨 벤치 · 꽃밭 되돌림) */
+  bench(13, -20, -Math.PI / 2); bench(-13, -20, Math.PI / 2);
   bench(-26, 2, Math.PI / 2); bench(26, 2, -Math.PI / 2);
 
   // ---------- 건물 앞 화단 (입구 양옆) ----------
@@ -193,7 +196,7 @@ export function createGarden(uniforms) {
   };
   bed(-20, 6, 4.5, 2.2, 160);
   bed(20, 6, 4.5, 2.2, 160);
-  if (!CONFIG.snowman) bed(-20, -16, 3.2, 3.2, 120); /* 켜면 ⛄ 눈사람 마당 자리 */
+  bed(-20, -16, 3.2, 3.2, 120);
   if (!CONFIG.estate) bed(22, -16, 3.2, 3.2, 120); /* 켜면 🛋 가구점 자리 */
 
   // ---------- 나무 ----------
@@ -203,7 +206,7 @@ export function createGarden(uniforms) {
     [26, -5], [27, 12], [25, 24], [14, 24.5], [8, 23.5],
     [-16, 22], [16, 22], [-15, -6], [15, -6],
   ];
-  const shopArea = (x, z) => (x > 15.8 && x < 27.2 && z > (CONFIG.estate ? -22.5 : -9.5) && z < 1.5) || (CONFIG.snowman && x > -24.5 && x < -10.5 && z > -26.5 && z < -10.5); // 👜 부티크 · 🛋 가구점 · ⛄ 눈사람 마당 자리
+  const shopArea = (x, z) => (x > 15.8 && x < 27.2 && z > (CONFIG.estate ? -22.5 : -9.5) && z < 1.5); // 👜 부티크 · 🛋 가구점 자리
   treeSpots.forEach(([x, z], i) => {
     if (shopArea(x, z)) return;
     const s = 0.85 + rand() * 0.4;
@@ -347,11 +350,12 @@ export function createGarden(uniforms) {
   });
   group.add(fMesh, lMesh);
 
+  if (!FOUNTAIN_ON) for (const m of [water, bowlWater, jet, crown, curtain, points, ...ripples.map((r) => r.m)]) m.visible = false;
   return {
     group,
     colliders,
     seats,
-    fountain: { x: fx, z: fz, water: [water, bowlWater, jet, crown, curtain, points, ...ripples.map((r) => r.m)], light: fLight },
+    fountain: { x: fx, z: fz, on: FOUNTAIN_ON, water: [water, bowlWater, jet, crown, curtain, points, ...ripples.map((r) => r.m)], light: fLight },
     setDay(d) {
       curbLed.color.copy(CURB_LED).multiplyScalar(1 - 0.85 * d);
       bollardTop.color.copy(BOLLARD).multiplyScalar(1 - 0.8 * d);

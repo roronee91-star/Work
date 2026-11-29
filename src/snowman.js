@@ -1,12 +1,15 @@
-// ⛄ 눈사람 마당 (눈싸움장 서쪽): 눈덩이를 굴리면 커지고 · 작은 덩이를 큰 덩이에 부딪히면 눈사람 · 얼굴은 펜으로 그림
+// ⛄ 눈사람 마당 (정문 앞 광장 가운데 — 예전 트리 · 분수 자리, 11-29 옮김): 눈덩이를 굴리면 커지고 · 작은 덩이를 큰 덩이에 부딪히면 눈사람 · 얼굴은 펜으로 그림
 // '○○의 눈사람' 이름표, 부수기는 만든 사람만. 눈사람은 서버(snowmen 표)에 남음, 굴리는 눈덩이는 실시간으로만 보임
 import * as THREE from 'three';
 import { Kit, MATERIALS as M, canvasTex, panel, BALL } from './building.js';
 import { makeSprite } from './avatar.js';
 
-export const YARD = { x0: -23, x1: -11.5, z0: -25, z1: -11.5 };           // 마당 (울타리 안)
-export const inYard = (f, x, z) => f === 0 && x > YARD.x0 && x < YARD.x1 && z > YARD.z0 && z < YARD.z1;
-const GATE = { x: -17.25, w: 1.6 };                                         // 남쪽 문
+/* 11-29 사용자: '뒤에 있어서 사람들이 모른다' → 정문 앞 광장 가운데(대형 트리 · 분수 자리)의 둥근 눈밭. 둘레는 낮은 나무 울타리 */
+export const YARD = { cx: 0, cz: 17, r0: 0, r1: 5.5 };                     // 11-29 '조금 더 넓게' → 지름 11m, 둘레 낮은 나무 울타리(r 5.85)
+const yardR = (x, z) => Math.hypot(x - YARD.cx, z - YARD.cz);
+export const inYard = (f, x, z) => { if (f !== 0) return false; const d = yardR(x, z); return d > YARD.r0 - 0.35 && d < YARD.r1 + 0.6; };
+/* 둥근 띠 안으로 넣기 (눈덩이 반지름 r만큼 여유) */
+const clampYard = (x, z, r) => { const d = yardR(x, z) || 1e-6, t = Math.max(YARD.r0 + r, Math.min(YARD.r1 - r, d)); return [YARD.cx + (x - YARD.cx) / d * t, YARD.cz + (z - YARD.cz) / d * t]; };
 export const SM_LIMIT = { mine: 3, all: 30 };
 const R0 = 0.1, RMAX = 0.45, GROW = 0.03;                                   // 처음 크기 · 최대(지름 90cm, 캐릭터 키에 맞춤) · 1m 굴릴 때마다 커지는 양
 
@@ -20,26 +23,31 @@ const YM = {
 };
 YM.snow.polygonOffset = true; YM.snow.polygonOffsetFactor = -2; YM.snow.polygonOffsetUnits = -2;
 
-// 마당 바닥 · 낮은 울타리 · 문 · 간판
+// 마당 바닥(광장 가운데 둥근 눈밭) · 가장자리 눈더미 · 간판 2개 (꽃 고리가 울타리, 길 쪽 네 군데로 들어옴)
 export function createSnowYard(colliders) {
-  const group = new THREE.Group(), k = new Kit(true);
-  const { x0, x1, z0, z1 } = YARD, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0); g.rotateX(-Math.PI / 2);
-  const ground = new THREE.Mesh(g, YM.snow); ground.position.set(cx, 0.02, cz); group.add(ground);
-  for (let i = 0; i < 26; i++) { const a = i * 2.39, rr = (i * 37) % 10 / 10; k.add(BALL, YM.snowB, cx + Math.cos(a) * (x1 - x0) * 0.46 * (0.6 + rr * 0.4), 0.02, cz + Math.sin(a) * (z1 - z0) * 0.46 * (0.6 + rr * 0.4), 0, 0.35 + rr * 0.3, 0.18, 0.35 + rr * 0.3); } // 쌓인 눈 더미
-  const post = (x, z) => { k.box(0.14, 0.9, 0.14, x, 0, z, YM.fence); k.add(BALL, YM.snowB, x, 0.93, z, 0, 0.11, 0.07, 0.11); };
-  const rail = (ax, az, bx, bz) => {
-    const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / 1.6));
-    for (let i = 0; i <= n; i++) post(ax + (bx - ax) * i / n, az + (bz - az) * i / n);
-    for (const y of [0.35, 0.72]) k.box(Math.abs(bx - ax) || 0.06, 0.07, Math.abs(bz - az) || 0.06, (ax + bx) / 2, y, (az + bz) / 2, YM.fence);
-    colliders.push({ x1: Math.min(ax, bx) - 0.1, z1: Math.min(az, bz) - 0.1, x2: Math.max(ax, bx) + 0.1, z2: Math.max(az, bz) + 0.1, tall: false, top: 0.95 });
-  };
-  rail(x0, z0, x1, z0); rail(x0, z0, x0, z1); rail(x1, z0, x1, z1);
-  rail(x0, z1, GATE.x - GATE.w / 2, z1); rail(GATE.x + GATE.w / 2, z1, x1, z1);
-  for (const s of [-1, 1]) { k.box(0.2, 1.6, 0.2, GATE.x + s * (GATE.w / 2 + 0.05), 0, z1, YM.fence); k.add(BALL, YM.snowB, GATE.x + s * (GATE.w / 2 + 0.05), 1.62, z1, 0, 0.16, 0.1, 0.16); }
-  k.box(GATE.w + 0.5, 0.35, 0.12, GATE.x, 1.6, z1, YM.fence);
-  const sign = canvasTex(1024, 200, (ctx, w, h) => { ctx.fillStyle = '#f7f9ff'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#7aa0d8'; ctx.lineWidth = 10; ctx.strokeRect(8, 8, w - 16, h - 16); ctx.fillStyle = '#35507a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 92px "Pretendard","Noto Sans KR",sans-serif'; ctx.fillText('⛄ 눈사람 마당', w / 2, h / 2 + 4); });
-  for (const s of [1, -1]) panel(group, sign, 2.2, 0.43, GATE.x, 1.77, z1 + s * 0.07, s > 0 ? 0 : Math.PI);
+  const group = new THREE.Group(), k = new Kit(true), { cx, cz, r1 } = YARD;
+  { /* 낮은 나무 울타리 (높이 60cm) — 길이 지나는 동서남북 네 군데는 열어 둠 */
+    const RF = r1 + 0.35, onPath = (a) => Math.abs(Math.cos(a) * RF) < 1.7 || Math.abs(Math.sin(a) * RF) < 1.5, N = 44;
+    const P = (a) => [cx + Math.cos(a) * RF, cz + Math.sin(a) * RF];
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2, b = ((i + 1) / N) * Math.PI * 2;
+      if (onPath(a)) continue;
+      const [x0, z0] = P(a);
+      k.box(0.1, 0.6, 0.1, x0, 0, z0, YM.fence); k.add(BALL, YM.snowB, x0, 0.62, z0, 0, 0.08, 0.05, 0.08);   // 기둥 + 눈 모자
+      if (onPath(b)) continue;
+      const [x1, z1] = P(b), len = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(-(z1 - z0), x1 - x0);
+      for (const y of [0.22, 0.46]) k.box(len + 0.04, 0.06, 0.04, (x0 + x1) / 2, y, (z0 + z1) / 2, YM.fence, ry);
+      colliders.push({ x1: Math.min(x0, x1) - 0.06, z1: Math.min(z0, z1) - 0.06, x2: Math.max(x0, x1) + 0.06, z2: Math.max(z0, z1) + 0.06, tall: false, top: 0.65 });
+    }
+  }
+  const g = new THREE.CircleGeometry(r1 + 0.45, 72); g.rotateX(-Math.PI / 2);
+  const ground = new THREE.Mesh(g, YM.snow); ground.position.set(cx, 0.06, cz); group.add(ground);
+  for (let i = 0; i < 26; i++) { const a = i * 2.39 + 0.3, rr = (i * 37) % 10 / 10, d = r1 - 0.05; if (Math.abs(Math.cos(a)) > 0.9 || Math.abs(Math.sin(a)) > 0.9) continue; k.add(BALL, YM.snowB, cx + Math.cos(a) * d, 0.05, cz + Math.sin(a) * d, 0, 0.28 + rr * 0.2, 0.13, 0.28 + rr * 0.2); } // 가장자리 눈더미 (길 쪽은 비움)
+  const sign = canvasTex(1024, 200, (ctx, w, h) => { ctx.fillStyle = '#f7f9ff'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#7aa0d8'; ctx.lineWidth = 10; ctx.strokeRect(8, 8, w - 16, h - 16); ctx.fillStyle = '#35507a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 96px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('⛄ 눈사람 마당', w / 2, h / 2 + 4); });
+  for (const [sx, sz] of [[3.3, cz - 5.3], [-3.3, cz + 5.3]]) { /* 정문 쪽(북) · 강 쪽(남) 길 옆 간판 (양면) */
+    for (const e of [-0.8, 0.8]) k.box(0.1, 1.4, 0.1, sx + e, 0, sz, YM.fence);
+    for (const s2 of [1, -1]) panel(group, sign, 2.0, 0.39, sx, 1.42, sz + s2 * 0.06, s2 > 0 ? 0 : Math.PI);
+  }
   k.flush(group);
   return { group };
 }
@@ -49,8 +57,8 @@ export function createSnowYard(colliders) {
 const SMOOTH = new THREE.SphereGeometry(1, 22, 16);
 export const bodyY = (s) => s.r1 * 0.95;                                   // 몸통 가운데
 export const headY = (s) => bodyY(s) + s.r1 * 0.86 + s.r2 * 0.72;          // 머리 가운데 (몸통 윗부분과 겹침)
-// 모든 눈사람은 마당 입구(남쪽 문)를 바라봄 (11-27 사용자)
-export const faceGate = (x, z) => Math.atan2(GATE.x - x, YARD.z1 + 3 - z);
+// 눈사람 얼굴은 마당 바깥쪽(가운데 반대)을 바라봄 → 광장을 지나가는 누구에게나 얼굴이 보임 (11-27 '입구 쪽' → 11-29 광장으로 옮기며 바깥쪽)
+export const faceGate = (x, z) => Math.atan2(x - YARD.cx, z - YARD.cz);
 function stick(k, a, b, r0, r1) { // 두 점을 잇는 나뭇가지
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r1, r0, d.length(), 6);
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
@@ -247,7 +255,7 @@ export function createSnowmen(api) {
       const b = balls.get(mine);
       if (!b || !inYard(p.floor, p.x, p.z)) { if (b) { b.rolling = false; api.send({ t: 'sm', k: 'drop', id: b.id, x: b.x, z: b.z, r: b.r }); } mine = null; return; }
       const f = api.forward(), tx = p.x + f[0] * (b.r + 0.35), tz = p.z + f[1] * (b.r + 0.35);
-      const cx = Math.max(YARD.x0 + b.r, Math.min(YARD.x1 - b.r, tx)), cz = Math.max(YARD.z0 + b.r, Math.min(YARD.z1 - b.r, tz));
+      const [cx, cz] = clampYard(tx, tz, b.r);
       const d = Math.hypot(cx - b.x, cz - b.z);
       if (d > 0.001) {
         b.r = Math.min(RMAX, b.r + d * GROW); // 굴린 만큼 커짐

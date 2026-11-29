@@ -537,3 +537,13 @@ dl.wal small { color: var(--muted); font-size: 11px; margin-left: 4px; }
 .sm-pens button.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(232,211,160,.4); }
 .sm-pens #smErase { width: auto; border-radius: 10px; padding: 0 12px; background: rgba(255,255,255,.1); color: var(--fg); font-size: 13px; }
 .sm-size { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 10px 0; color: var(--muted); font-size: 13px; }
+
+/* 🥊 오늘의 샌드백 새 1등 알림 */
+#punchFlash { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 45; pointer-events: none; text-align: center; padding: 14px 30px 12px; border-radius: 18px;
+  background: linear-gradient(135deg, #ff3b5c, #ff9a3d); color: #fff; border: 3px solid #ffd23f; box-shadow: 0 10px 40px rgba(255, 80, 60, 0.55); max-width: calc(100% - 32px); }
+#punchFlash small { display: block; font-size: 13px; font-weight: 700; letter-spacing: 1px; opacity: 0.92; }
+#punchFlash div { font-size: 32px; font-weight: 900; margin: 2px 0 4px; white-space: nowrap; }
+#punchFlash i { font-style: normal; color: #ffe27a; }
+#punchFlash.show { animation: punchPop 0.6s ease-out both; }
+@keyframes punchPop { 0% { transform: translateX(-50%) scale(0.6); } 60% { transform: translateX(-50%) scale(1.08); } 100% { transform: translateX(-50%) scale(1); } }
+@media (max-width: 600px) { #punchFlash div { font-size: 24px; } }
