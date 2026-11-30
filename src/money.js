@@ -137,6 +137,16 @@ export function createMoney(api) {
       const n = (w.stocks?.__xmas || []).length - n0;
       if (n > 0) api.toast?.(`🎄 예전 출석 도장 ${n}개를 되찾았어요!`);
     }).catch(() => {});
+    /* 💰 11-30 돈 · 주식 되찾기: 옮길 때 300만 원 한도 · 주식→현금으로 빠진 만큼 (서버가 차액만, 주식은 주식으로) */
+    if (old && w) {
+      const st = {}; for (const [k, v] of Object.entries(old.stocks || {})) if (!k.startsWith('__') && v && v.q > 0) st[k] = { q: Math.floor(+v.q), c: +v.c || 0 };
+      const val = (+old.cash || 0) + (+old.unpaid || 0) + (+old.savings || 0) + Object.keys(st).length;
+      if (val > 0) rpc('wallet_reimport', { p_cash: (+old.cash || 0) + (+old.unpaid || 0), p_savings: +old.savings || 0, p_stocks: st }).then((r) => {
+        const c0 = w.cash, s0 = JSON.stringify(Object.entries(w.stocks || {}).filter(([k]) => !k.startsWith('__'))); apply(r);
+        const dc = w.cash - c0, ds = JSON.stringify(Object.entries(w.stocks || {}).filter(([k]) => !k.startsWith('__'))) !== s0;
+        if (dc >= 1 || ds) api.toast?.(`💰 예전 지갑에서 빠졌던 ${ds ? '주식' : ''}${ds && dc >= 1 ? '과 ' : ''}${dc >= 1 ? `현금 ${won(dc)}` : ''}을 되찾았어요!`);
+      }).catch(() => {});
+    }
     if (!Array.isArray(items) || !w) return;
     const have = new Set(w.stocks?.__items || []), miss = items.filter((id) => typeof id === 'string' && !have.has(id));
     if (!miss.length) return;
