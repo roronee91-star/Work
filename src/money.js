@@ -130,6 +130,13 @@ export function createMoney(api) {
   // 📦 11-27 되찾기: 옮길 때 빠진 예전 아이템(300만 원 한도 · 다른 기기)을 이 기기의 예전 지갑에서 다시 받음 (서버 wallet_restore_items, 12/4까지)
   function restoreOld(name) {
     const old = localAll()[name], items = old?.stocks?.__items;
+    /* 🎄 11-30 출석 되찾기: 서버로 옮기기 전(11/24~26) 이 기기에만 찍힌 출석 도장 */
+    const xd = (old?.stocks?.__xmas || []).filter((d) => typeof d === 'string' && d >= '2026-11-24' && d <= '2026-11-26' && !(w?.stocks?.__xmas || []).includes(d));
+    if (xd.length && w) rpc('wallet_restore_xmas', { p_days: xd }).then((r) => {
+      const n0 = (w.stocks?.__xmas || []).length; apply(r);
+      const n = (w.stocks?.__xmas || []).length - n0;
+      if (n > 0) api.toast?.(`🎄 예전 출석 도장 ${n}개를 되찾았어요!`);
+    }).catch(() => {});
     if (!Array.isArray(items) || !w) return;
     const have = new Set(w.stocks?.__items || []), miss = items.filter((id) => typeof id === 'string' && !have.has(id));
     if (!miss.length) return;
