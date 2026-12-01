@@ -55,6 +55,10 @@ export function zoneAt(f, x, z) {
 // ---------- 재질 ----------
 const C = (r, g, b) => new THREE.Color(r, g, b);
 const M = {
+  mcGold: new THREE.MeshStandardMaterial({ color: 0xc9b08a, roughness: 0.2, metalness: 0.6 }),  // 💆 안마의자 샴페인 골드 몸체
+  mcPad: new THREE.MeshStandardMaterial({ color: 0xe8dac4, roughness: 0.62 }),                     // 베이지 가죽
+  mcPadDark: new THREE.MeshStandardMaterial({ color: 0xc9b393, roughness: 0.6 }),                  // 누빔 줄 · 발 넣는 곳
+  mcBronze: new THREE.MeshStandardMaterial({ color: 0xc08a55, roughness: 0.3, metalness: 0.6 }),   // 옆 띠
   stone: new THREE.MeshStandardMaterial({ color: 0xebe6dc, roughness: 0.5 }),       // 아이보리 바닥
   stoneLight: new THREE.MeshStandardMaterial({ color: 0xbdb7ad, roughness: 0.35 }),
   carpet: new THREE.MeshStandardMaterial({ color: 0xa4a25c, roughness: 0.95 }),     // 올리브 카펫
@@ -432,6 +436,50 @@ function stool(k, x, y, z, ry = 0, h = 0.5) {
   k.cyl(0.2, 0.06, x, y + h, z, M.walnut, 12);
   k.cyl(0.025, h, x, y, z, M.metal, 6);
   k.cyl(0.18, 0.03, x, y, z, M.metal, 10);
+}
+
+// 💆 안마의자 (12-01 직원 의견 · 사용자 참고 사진: 샴페인 골드 유광 몸체가 등 · 머리 위를 감싸고, 베이지 가죽 쿠션 · 종아리 · 발 마사지기)
+// 의자 기준 좌표: 앞 = +z, 위 = +y, 바닥 가운데 = 0. ry = 앉은 사람이 바라보는 방향
+let MC_GEO = null;
+function massageGeos() {
+  if (MC_GEO) return MC_GEO;
+  const side = new THREE.Shape();                               // 옆 껍데기 옆모습 (x = 앞뒤, y = 높이) — 통으로 된 큰 물결 판 (사용자 옆모습 사진)
+  side.moveTo(-0.52, 0.06);
+  side.bezierCurveTo(-0.7, 0.45, -0.7, 1.08, -0.52, 1.34);      // 등 뒤로 둥글게 올라감
+  side.quadraticCurveTo(-0.36, 1.52, -0.1, 1.42);               // 머리 위 덮개 끝 (앞으로 말림)
+  side.quadraticCurveTo(-0.04, 1.36, -0.12, 1.28);
+  side.bezierCurveTo(-0.06, 0.9, 0.24, 0.74, 0.4, 0.5);         // 앞 가장자리: 머리 위에서 앞 아래로 길게 휘어 내려옴
+  side.quadraticCurveTo(0.47, 0.38, 0.44, 0.1);
+  side.quadraticCurveTo(0.42, 0.06, 0.36, 0.06);
+  side.lineTo(-0.52, 0.06);
+  const shell = new THREE.ExtrudeGeometry(side, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 18 });
+  shell.rotateY(-Math.PI / 2);                                  // 옆모습 x → 의자 앞뒤(z), 두께 → 의자 좌우(x)
+  const R = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r).toNonIndexed();
+  MC_GEO = { shell, back: R(0.58, 0.9, 0.16, 0.06), pillow: R(0.34, 0.2, 0.15, 0.06), bag: R(0.12, 0.3, 0.2, 0.05), seat: R(0.62, 0.13, 0.56, 0.05),
+    base: R(0.68, 0.42, 0.66, 0.05), calf: R(0.19, 0.46, 0.17, 0.07), legBack: R(0.5, 0.5, 0.1, 0.04), foot: R(0.52, 0.2, 0.38, 0.07), footIn: R(0.4, 0.04, 0.26, 0.015),
+    arm: R(0.12, 0.08, 0.48, 0.035), accent: R(0.012, 0.03, 0.62, 0.008), hood: R(0.86, 0.08, 0.26, 0.035), line: R(0.48, 0.025, 0.03, 0.01), strip: R(0.44, 0.03, 0.03, 0.012) };
+  return MC_GEO;
+}
+function massageChair(k, col, x, z, ry) {
+  const G = massageGeos(), gold = M.mcGold, pad = M.mcPad, padD = M.mcPadDark;
+  const s = Math.sin(ry), c = Math.cos(ry);
+  SEATS?.push({ x: x - s * 0.02, z: z - c * 0.02, ry, h: 0.55, massage: true });
+  const part = (geo, mat, lx, ly, lz, rx = 0) => { const g = geo.clone(); if (rx) g.rotateX(rx); g.translate(lx, ly, lz); k.add(g, mat, x, 0, z, ry); };
+  for (const e of [-1, 1]) { part(G.shell, gold, e > 0 ? 0.47 : -0.39, 0, 0); part(G.accent, M.mcBronze, e * 0.5, 0.36, -0.02, 0.3); } // 양옆 껍데기 + 비스듬한 구리색 띠
+  part(G.hood, gold, 0, 1.42, -0.3, 0.35);                                           // 머리 위 덮개
+  part(G.base, gold, 0, 0.2, -0.06);                                                 // 아래 몸통
+  part(G.back, pad, 0, 0.92, -0.34, -0.4);                                           // 등받이 (뒤로 기움)
+  for (let i = 0; i < 5; i++) part(G.line, padD, 0, 0.62 + i * 0.13, -0.24 - i * 0.055, -0.4); // 누빔 · 롤러 줄
+  part(G.pillow, pad, 0, 1.24, -0.48, -0.4);                                         // 머리 쿠션
+  for (const e of [-1, 1]) { part(G.bag, pad, e * 0.28, 1.0, -0.36, -0.4); part(G.arm, pad, e * 0.31, 0.66, 0.04); } // 어깨 에어백 · 팔걸이 쿠션
+  part(G.seat, pad, 0, 0.47, 0.0, -0.08);                                            // 방석
+  part(G.legBack, gold, 0, 0.3, 0.42, -0.75);                                        // 다리 받침 (앞으로 비스듬히)
+  for (const e of [-1, 1]) part(G.calf, pad, e * 0.12, 0.33, 0.47, -0.75);           // 종아리 마사지
+  part(G.foot, gold, 0, 0.1, 0.66);                                                  // 발 마사지기
+  part(G.footIn, padD, 0, 0.205, 0.64);
+  part(G.strip, M.black, 0, 0.12, 0.855);                                            // 앞 검은 띠
+  const hw = Math.abs(c) * 0.5 + Math.abs(s) * 0.8, hd = Math.abs(s) * 0.5 + Math.abs(c) * 0.8;
+  const cx = x + s * 0.08, cz = z + c * 0.08; col(cx - hw, cz - hd, cx + hw, cz + hd, false, 0.7);
 }
 
 function plant(k, col, x, y, z, s = 1) {
@@ -1107,6 +1155,10 @@ export function createBuilding() {
     });
     panel(group, tv, 2.3, 1.3, CE + 0.07, 1.8, CZ, Math.PI / 2);
     for (const [x, z, s] of [[-9.3, 5.8, 1.1], [-6.6, -1.2, 0.8], [7.2, 2.9, 0.8]]) plant(k, col, x, 0, z, s);
+    // 💆 안마의자 3대 (서쪽 창가, 라운지 쪽을 바라봄) + 작은 간판
+    carpetBlob(k, -8.9, 2.9, 2.2, 4.6, 0, 0.15, M.carpetWarm);
+    for (const z of [1.5, 2.9, 4.3]) massageChair(k, col, -9.0, z, Math.PI / 2);
+    panel(group, signTex('💆 안마의자', '앉으면 시원하게 두두두~', { w: 640, h: 160, size: 58 }), 1.4, 0.35, -9.93, 2.25, 2.9, Math.PI / 2);
     // ===== 오락존: 투명 부스 5칸 + 샌드백 =====
     const FX = 8.4; // 부스 앞 유리 위치
     k.box(10 - FX, 0.03, 8.5, (FX + 10) / 2, 0.02, -2.15, M.black);              // 고무 바닥

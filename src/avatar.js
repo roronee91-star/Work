@@ -1028,6 +1028,13 @@ export class Avatar {
 
   setSit(on, h = 0.42) { this.sitting = on; this.sitH = h; }
   setBoxing(on) { this.boxing = on; }
+  // 💆 안마의자: 살짝 뒤로 기대고 몸이 잘게 떨림 + '😌 시원하다~' 풍선
+  setMassage(on) {
+    if (!!on === !!this.massage) return;
+    this.massage = !!on;
+    if (on) { this.massSprite = makeSprite('💆 시원하다~', { bg: 'rgba(120,200,170,0.92)', fg: '#fff', font: 700, size: 38 }, 0.26); this.massSprite.position.y = 1.78; this.root.add(this.massSprite); }
+    else if (this.massSprite) { this.root.remove(this.massSprite); this.massSprite.material.map?.dispose(); this.massSprite.material.dispose(); this.massSprite = null; this.body.rotation.x = 0; }
+  }
   setWorking(on) {
     if (on === this.working) return;
     this.working = on;
@@ -1096,6 +1103,12 @@ export class Avatar {
         }
       }
       if (this.bubble && this.workSprite) this.workSprite.visible = false; else if (this.workSprite) this.workSprite.visible = true;
+      if (this.massage) { /* 💆 기대고 · 손은 팔걸이 · 두두두 */
+        this.armL.rotation.x = this.armR.rotation.x = -0.9; this.armL.rotation.z = 0.25; this.armR.rotation.z = -0.25;
+        this.legL.rotation.x = this.legR.rotation.x = -1.2;
+        this.body.rotation.x = -0.32 + Math.sin(this.idle * 31) * 0.012;
+        if (this.massSprite) this.massSprite.visible = !this.bubble;
+      }
       this.liftLabels();
       this.body.position.y = this.sitH + 0.03 - 0.25 * SCALE + Math.sin(this.idle * 1.8) * 0.004;
       this.speed = 0;

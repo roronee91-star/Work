@@ -897,6 +897,7 @@ function updatePlayer(dt) {
   else if (player.sit && player.working) { pr.textContent = isTouch ? '일 그만하기 (누르기)' : '일 그만하기: E 또는 이동 키'; pr.hidden = false; }
   else if (player.sit) { pr.textContent = isTouch ? '일어나기 (누르기)' : '이동 키를 누르면 일어나요'; pr.hidden = false; }
   else if (what && what.seat && what.seat.desk) { pr.textContent = isTouch ? '💻 일하기 (누르기)' : 'E  💻 일하기'; pr.hidden = false; }
+  else if (what && what.seat && what.seat.massage) { pr.textContent = isTouch ? '💆 안마의자 앉기 (누르기)' : 'E  💆 안마의자 앉기'; pr.hidden = false; }
   else if (what && what.seat) { pr.textContent = isTouch ? '앉기 (누르기)' : 'E  앉기'; pr.hidden = false; }
   else if (what === 'host') { pr.textContent = isTouch ? `⚔️ 정식 결투 신청 (누르기)` : `E  ⚔️ 정식 결투 신청`; pr.hidden = false; }
   else if (what === 'shop') { pr.textContent = isTouch ? '👜 부티크 쇼핑하기 (누르기)' : 'E  👜 부티크 쇼핑하기'; pr.hidden = false; }
@@ -1084,6 +1085,8 @@ function sitDown(seat) {
   myAvatar.setSit(true, seat.h);
   player.working = !!seat.desk;
   myAvatar.setWorking(player.working);
+  myAvatar.setMassage(!!seat.massage); // 💆 안마의자
+  if (seat.massage) sysMessage('💆 안마 중이에요~ 시원하다! 움직이면 일어나요.');
   if (player.working) sysMessage(WORK_BONUS && bonusTime() ? '💻 일하는 중이에요. 지금 시급 2배(20,640원)! 다른 사람 화면에 "일하는 중..." 풍선이 보여요.' : WORK_BONUS ? '💻 일하는 중이에요. 시급 2배는 오전 11시 ~ 오후 5시에 일하기 할 때만이에요. 다른 사람 화면에 "일하는 중..." 풍선이 보여요.' : '💻 일하는 중이에요. 다른 사람 화면에 "일하는 중..." 풍선이 보여요.');
   cam.yaw = seat.ry + Math.PI; cam.pitch = 0.3;
   sendState(true);
@@ -1097,6 +1100,7 @@ function standUp() {
   myAvatar.setSit(false);
   player.working = false;
   myAvatar.setWorking(false);
+  myAvatar.setMassage(false);
   sendState(true);
 }
 function showFloorHud() {
@@ -1209,7 +1213,7 @@ function sendState(force = false, all = false) {
   if (player.floor !== lastSent.floor || t - lastAll > IDLE_MS) all = true;
   if (all) lastAll = t;
   lastSent = { x: player.x, z: player.z, ry: player.ry, floor: player.floor };
-  net.sendState({ id: me.id, name: me.name, color: me.color, g: me.gender, lk: me.look, ac: (me.acc || []).join(','), jt: me.jt, dv: me.dev, floor: player.floor, x: +player.x.toFixed(2), z: +player.z.toFixed(2), ry: +player.ry.toFixed(2), sp: +player.speed.toFixed(1), zone: player.zone, st: player.sit ? player.sit.h : ride.mine && sleigh ? sleigh.seatH : 0, bx: game.on ? game.booth.i : -1, pc: game.pc, wk: player.working ? 1 : 0, jc: player.jc || 0, dl: duel.active ? 1 : 0, sc: duel.swings, lv: duel.level, tt: duel.loser ? 1 : 0, hy: myAvatar ? +myAvatar.ground.toFixed(2) : 0, kb: myAvatar?.kickId || '', rp: race.progress, dn: myAvatar?.danceId || 0 }, all);
+  net.sendState({ id: me.id, name: me.name, color: me.color, g: me.gender, lk: me.look, ac: (me.acc || []).join(','), jt: me.jt, dv: me.dev, floor: player.floor, x: +player.x.toFixed(2), z: +player.z.toFixed(2), ry: +player.ry.toFixed(2), sp: +player.speed.toFixed(1), zone: player.zone, st: player.sit ? player.sit.h : ride.mine && sleigh ? sleigh.seatH : 0, bx: game.on ? game.booth.i : -1, pc: game.pc, wk: player.working ? 1 : 0, ms: player.sit?.massage ? 1 : 0, jc: player.jc || 0, dl: duel.active ? 1 : 0, sc: duel.swings, lv: duel.level, tt: duel.loser ? 1 : 0, hy: myAvatar ? +myAvatar.ground.toFixed(2) : 0, kb: myAvatar?.kickId || '', rp: race.progress, dn: myAvatar?.danceId || 0 }, all);
 }
 
 function onState(p) {
@@ -1249,6 +1253,7 @@ function onState(p) {
   Object.assign(peer, { tx: p.x, tz: p.z, tr: p.ry, sp: p.sp || 0, zone: p.zone, floor: p.floor || 0 });
   peer.av.setSit(!!p.st, +p.st || 0);
   peer.av.setWorking(!!p.wk && !!p.st);
+  peer.av.setMassage(!!p.ms && !!p.st);
   const bx = Number.isInteger(p.bx) ? p.bx : -1;
   peer.av.setBoxing(bx >= 0 || !!p.dl);
   peer.av.setSword(!!p.dl);
