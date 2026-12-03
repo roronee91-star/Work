@@ -395,3 +395,4 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 - 입력: 👤 내 캐릭터(시작 카드) 이름 아래 #bdayM/#bdayD. 출근할 때(enter) · 저장할 때(saveProfile) `birthday.saveMine` → 서버 `birthday_set`.
 - `src/birthday.js` `createBirthday`: 들어오면 오늘(한국 날짜) 생일인 사람 목록 → 다른 창이 3초 이상 없을 때 #bdayModal(케이크 · 꽃가루, 하루 한 번 localStorage `work-bday-seen`). 남의 생일이면 [✍️ 축하 메시지 쓰기] → #bdWriteModal(200자 · 쪽지 색 6) → `bday_msg_add` + 이벤트 `{t:'bday'}`로 주인에게 토스트. 내 생일이면 [💌 롤링페이퍼] → #bdPaperModal(비스듬한 쪽지들). 위쪽 🎂 버튼(#btnBday)은 내 생일이거나 쪽지가 있을 때.
 - 서버 **docs/birthday.sql**: birthdays(누구나 읽기) · bday_msgs(직접 읽기 금지) · `birthday_set`(본인) · `bday_msg_add`(받는 사람 생일 당일만, 자기 자신 안 됨, 한 사람 한 장 — 다시 쓰면 고침) · `bday_msgs_mine`(본인만, 올해 것). 로컬 Postgres 확인. SQL 전이면 로컬 데모(localStorage).
+- ✅ 12-03 사용자가 birthday.sql 실행 완료.
