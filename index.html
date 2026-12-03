@@ -22,10 +22,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="src/style.css?v=1201060245">
+  <link rel="stylesheet" href="src/style.css?v=1203015134">
   <script src="vendor/supabase/supabase.js"></script>
   <script type="importmap">
-    {"imports": {"three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/", "./src/advent.js": "./src/advent.js?v=1201060245", "./src/audio.js": "./src/audio.js?v=1201060245", "./src/avatar.js": "./src/avatar.js?v=1201060245", "./src/building.js": "./src/building.js?v=1201060245", "./src/config.js": "./src/config.js?v=1201060245", "./src/duel.js": "./src/duel.js?v=1201060245", "./src/estate.js": "./src/estate.js?v=1201060245", "./src/furniture.js": "./src/furniture.js?v=1201060245", "./src/garden.js": "./src/garden.js?v=1201060245", "./src/main.js": "./src/main.js?v=1201060245", "./src/money.js": "./src/money.js?v=1201060245", "./src/net.js": "./src/net.js?v=1201060245", "./src/news.js": "./src/news.js?v=1201060245", "./src/notices.js": "./src/notices.js?v=1201060245", "./src/party.js": "./src/party.js?v=1201060245", "./src/punch.js": "./src/punch.js?v=1201060245", "./src/punchboard.js": "./src/punchboard.js?v=1201060245", "./src/race.js": "./src/race.js?v=1201060245", "./src/requests.js": "./src/requests.js?v=1201060245", "./src/shaders.js": "./src/shaders.js?v=1201060245", "./src/shop.js": "./src/shop.js?v=1201060245", "./src/snow.js": "./src/snow.js?v=1201060245", "./src/snowman.js": "./src/snowman.js?v=1201060245", "./src/world.js": "./src/world.js?v=1201060245", "./src/xmas.js": "./src/xmas.js?v=1201060245"}}
+    {"imports": {"three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/", "./src/advent.js": "./src/advent.js?v=1203015134", "./src/audio.js": "./src/audio.js?v=1203015134", "./src/avatar.js": "./src/avatar.js?v=1203015134", "./src/birthday.js": "./src/birthday.js?v=1203015134", "./src/building.js": "./src/building.js?v=1203015134", "./src/config.js": "./src/config.js?v=1203015134", "./src/duel.js": "./src/duel.js?v=1203015134", "./src/estate.js": "./src/estate.js?v=1203015134", "./src/furniture.js": "./src/furniture.js?v=1203015134", "./src/garden.js": "./src/garden.js?v=1203015134", "./src/main.js": "./src/main.js?v=1203015134", "./src/money.js": "./src/money.js?v=1203015134", "./src/net.js": "./src/net.js?v=1203015134", "./src/news.js": "./src/news.js?v=1203015134", "./src/notices.js": "./src/notices.js?v=1203015134", "./src/party.js": "./src/party.js?v=1203015134", "./src/punch.js": "./src/punch.js?v=1203015134", "./src/punchboard.js": "./src/punchboard.js?v=1203015134", "./src/race.js": "./src/race.js?v=1203015134", "./src/requests.js": "./src/requests.js?v=1203015134", "./src/shaders.js": "./src/shaders.js?v=1203015134", "./src/shop.js": "./src/shop.js?v=1203015134", "./src/snow.js": "./src/snow.js?v=1203015134", "./src/snowman.js": "./src/snowman.js?v=1203015134", "./src/world.js": "./src/world.js?v=1203015134", "./src/xmas.js": "./src/xmas.js?v=1203015134"}}
   </script>
 </head>
 <body>
@@ -48,6 +48,7 @@
         <input id="nameInput" maxlength="16" placeholder="이름을 입력하세요" autocomplete="nickname">
       </label>
       <p id="nameErr" class="err" hidden></p>
+      <label class="field bday-field"><span>🎂 생일 <small class="sub">(선택 · 그날 모두가 축하해 줘요)</small></span><span class="bday-pick"><select id="bdayM"></select><select id="bdayD"></select></span></label>
       <div class="who">
         <canvas id="preview" width="120" height="160"></canvas>
         <div class="field">
@@ -84,6 +85,7 @@
       <div class="net"><i id="netDot"></i><span id="netText">연결 중…</span></div>
       <button id="workChip" class="work-chip" title="오늘 근무 시간 · 일급 (누르면 지갑)">⏱ 0:00:00</button>
       <nav class="actions">
+        <button id="btnBday" class="xmas-btn bday-btn" title="생일 롤링페이퍼" hidden><i>🎂</i><span>생일</span><b></b></button>
         <button id="btnXmas" class="xmas-btn" title="크리스마스 출석" hidden><i>🎄</i><span>출석</span><b id="xmasCount">0</b></button>
         <button id="btnMe" title="내 캐릭터 바꾸기"><i>👤</i><span>내 캐릭터</span></button>
         <button id="btnFloor" title="층 이동"><i>🛗</i><span>층 이동</span></button>
@@ -199,6 +201,21 @@
     </div>
   </div>
   <!-- 🎄 크리스마스 출석 -->
+  <!-- 🎂 생일 -->
+  <div id="bdayModal" class="modal" hidden>
+    <div class="modal-card bd-card"><header><h2>🎂 생일 축하해요</h2><button class="close" data-close>✕</button></header><div id="bdayBody"></div></div>
+  </div>
+  <div id="bdWriteModal" class="modal" hidden>
+    <div class="modal-card bd-card"><header><h2>✍️ <span id="bdWriteTo"></span>님께 생일 축하 메시지</h2><button class="close" data-close>✕</button></header>
+      <textarea id="bdText" maxlength="200" rows="5" placeholder="생일 축하해요! 🎉 (200자까지 · 생일인 분만 볼 수 있어요)"></textarea>
+      <div class="bd-colors-row"><span>쪽지 색</span><div id="bdColors" class="bd-colors"></div></div>
+      <p id="bdErr" class="err" hidden></p>
+      <button id="bdSend" class="primary">💌 보내기</button>
+    </div>
+  </div>
+  <div id="bdPaperModal" class="modal" hidden>
+    <div class="modal-card bd-paper-card"><header><h2>💌 롤링페이퍼</h2><button class="close" data-close>✕</button></header><div id="bdPaper" class="bd-paper"></div></div>
+  </div>
   <div id="xmasModal" class="modal" hidden>
     <div class="modal-card xmas-card">
       <div class="xmas-hero">

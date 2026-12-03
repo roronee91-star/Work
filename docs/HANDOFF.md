@@ -390,3 +390,8 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 - 4층 라운지 서쪽 창가(엘리베이터 내려 바로 왼쪽) 3대: building.js `massageChair(k, col, x, z, ry)` — 옆판은 ExtrudeGeometry 물결 모양(등 → 머리 위 덮개 → 앞으로 휘어 내려옴) + 구리색 띠, 기운 등받이 · 누빔 줄 · 머리 쿠션 · 어깨 에어백 · 팔걸이 · 종아리 2개 · 발 마사지기. 재질 M.mcGold · mcPad · mcPadDark · mcBronze. 바닥 러그 + 창에 '💆 안마의자' 간판.
 - 앉기: SEATS에 `massage: true` → main.js sitDown이 `myAvatar.setMassage(true)`(avatar.js: 뒤로 기댐 · 몸 떨림 · '💆 시원하다~' 풍선 1.78m) + 안내. 상태 전송 `ms`로 다른 사람에게도 보임. 앉기 안내 'E 💆 안마의자 앉기'.
 - 사용자: '올려줘, 근데 안마의자처럼 생기진 않았다' → 더 다듬을 여지 있음(사용자 답 기다림).
+
+## 🎂 생일 · 롤링페이퍼 (12-02, 사용자: '생일 입력 → 그날 크게 보이게 · 축하 메시지 · 그 사람이 롤링페이퍼처럼')
+- 입력: 👤 내 캐릭터(시작 카드) 이름 아래 #bdayM/#bdayD. 출근할 때(enter) · 저장할 때(saveProfile) `birthday.saveMine` → 서버 `birthday_set`.
+- `src/birthday.js` `createBirthday`: 들어오면 오늘(한국 날짜) 생일인 사람 목록 → 다른 창이 3초 이상 없을 때 #bdayModal(케이크 · 꽃가루, 하루 한 번 localStorage `work-bday-seen`). 남의 생일이면 [✍️ 축하 메시지 쓰기] → #bdWriteModal(200자 · 쪽지 색 6) → `bday_msg_add` + 이벤트 `{t:'bday'}`로 주인에게 토스트. 내 생일이면 [💌 롤링페이퍼] → #bdPaperModal(비스듬한 쪽지들). 위쪽 🎂 버튼(#btnBday)은 내 생일이거나 쪽지가 있을 때.
+- 서버 **docs/birthday.sql**: birthdays(누구나 읽기) · bday_msgs(직접 읽기 금지) · `birthday_set`(본인) · `bday_msg_add`(받는 사람 생일 당일만, 자기 자신 안 됨, 한 사람 한 장 — 다시 쓰면 고침) · `bday_msgs_mine`(본인만, 올해 것). 로컬 Postgres 확인. SQL 전이면 로컬 데모(localStorage).

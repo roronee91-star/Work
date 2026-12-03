@@ -9,6 +9,7 @@ import { sharedUniforms, createSky, createMountains, createGround, createCity, c
 import { createBuilding, FLOORS, ZONES, zoneAt, HX, HZ, LOT, CEIL, ROOF, ELEV, NOTICE, SPAWN, BOOTHS, ARENA, INVEST, Kit } from './building.js';
 import { createSnowYard, createSnowmen, inYard } from './snowman.js';
 import { createPunchRank } from './punch.js';
+import { createBirthday } from './birthday.js';
 import { createFurnShop, createFurnUI, furnById, drawFurn, drawBoxes, footprint, MAX_FURN, FURN_SHOP } from './furniture.js';
 import { createGarden, STREAM } from './garden.js';
 import { createDuel, SWORD, BOT_NAME } from './duel.js';
@@ -377,6 +378,9 @@ scene.add(snowField.group);
 // ⛄ 눈사람 마당 (눈싸움장 서쪽): 굴리기 · 쌓기 · 얼굴 그리기 · 부수기(만든 사람만)
 const snowYard = createSnowYard(SNOWMAN_ON ? bld.floors[0].colliders : []);
 if (SNOWMAN_ON) scene.add(snowYard.group);
+// 🎂 생일: 그날 크게 알림 · 축하 쪽지 · 롤링페이퍼
+const birthday = createBirthday({ $, supa, money, me, send: (e) => net?.sendEvent(e), openModal: (id) => openModal(id), closeModals: () => closeModals(), sys: (t) => sysMessage(t), toast: (t, fn) => toast(t, fn),
+  canShow: () => mode === 'office' && [...document.querySelectorAll('.modal')].every((m) => m.hidden) && $('intro').hidden });
 // 🥊 샌드백 '오늘의 순위' (2층 엘리베이터 정면 전광판 · 새 1등 알림)
 const punchRank = createPunchRank({ supa, money, me, board: bld.punchBoard, send: (e) => net?.sendEvent(e), onFloor2: () => mode === 'office' && player.floor === 1, sys: (t) => sysMessage(t) });
 const snowmen = createSnowmen({ $, scene, me, supa, colliders: bld.floors[0].colliders, player: () => player, forward: () => [Math.sin(player.ry), Math.cos(player.ry)],
@@ -588,6 +592,7 @@ function openProfile() {
   $('enterBtn').textContent = '저장하기';
   $('introCancel').hidden = false;
   $('lookItemsTab').hidden = !money.ready; pv.av?.setAcc(me.acc || []);
+  birthday.loadMine(); // 🎂 저장된 생일 보여 주기
   $('intro').classList.add('editing');
   $('intro').hidden = false;
 }
@@ -626,6 +631,7 @@ function saveProfile() {
   if (renamed) duel.load(me.name);
   if (renamed) { money.save(); money.load(me.name).then(() => { applyWear(); advent.checkIn(); }); }
   if (renamed) reqs.refresh();
+  if (renamed) setTimeout(() => birthday.enter(), 1500); else birthday.saveMine(); // 🎂
   closeProfile();
   sysMessage('캐릭터를 바꿨어요.');
   sendState(true);
@@ -658,7 +664,7 @@ function enter() {
   duel.load(me.name); // 결투 레벨 · 칭호 (Supabase)
   if (ESTATE_ON) estate.load(); // 🏘 집 분양 현황
   if (SNOWMAN_ON) snowmen.load(); // ⛄ 눈사람 마당
-  money.load(me.name).then((notes) => { applyWear(); // 입구에 도착하면(날아 들어오는 장면이 끝나면) 오늘의 일급 알림
+  money.load(me.name).then((notes) => { applyWear(); birthday.enter(); // 입구에 도착하면(날아 들어오는 장면이 끝나면) 오늘의 일급 알림
     const t = setInterval(() => { if (mode !== 'office') return; clearInterval(t); showNews(); setTimeout(() => { notes.forEach((n) => toast(n, () => money.openWallet())); toast(money.greeting(), () => money.openWallet()); }, 300); setTimeout(adventCheckIn, 900); }, 200);
   });
   reqs.refresh().then(() => { if (reqs.pending) toast(`📋 아직 끝나지 않은 업무 요청이 ${reqs.pending}개 있어요. (위쪽 📋 업무)`); });
@@ -666,7 +672,7 @@ function enter() {
   placeAvatar(myAvatar, player);
   me.jt = Date.now();
   net = connect(me, {
-    onState, onChat: receiveChat, onLeave: removePeer, onSync: (scope) => { sendState(true, scope === 'all'); race.announce(); } /* 새로 온 사람에게 내 레이스 참가도 알림 */, onEvent: (e) => { duel.onEvent(e); reqs.onEvent(e); rideEvent(e); snowFight.onEvent(e); race.onEvent(e); estate.onEvent(e); snowmen.onEvent(e); punchRank.onEvent(e); },
+    onState, onChat: receiveChat, onLeave: removePeer, onSync: (scope) => { sendState(true, scope === 'all'); race.announce(); } /* 새로 온 사람에게 내 레이스 참가도 알림 */, onEvent: (e) => { duel.onEvent(e); reqs.onEvent(e); rideEvent(e); snowFight.onEvent(e); race.onEvent(e); estate.onEvent(e); snowmen.onEvent(e); punchRank.onEvent(e); birthday.onEvent(e); },
     onStatus(text, online) { $('netText').textContent = text; $('netDot').classList.toggle('on', online); },
   });
   sysMessage(returning
@@ -1921,5 +1927,5 @@ requestAnimationFrame(() => {
 
 // 테스트용 훅
 // 🛡 11-26: 개발자 콘솔에서 돈 · 결투를 건드릴 수 있던 통로 → 서버 없는 로컬 데모(점검용)에서만 열어 둠
-if (!supa || /^(127\.0\.0\.1|localhost)$/.test(location.hostname)) window.__work = { punchRank, snowmen, estate, goHome, leaveHome, village, furnShop, furnUI, decoOpen, decoClose, decoTake, decoTap, decoRotate, nearWhat, danceTap, sitDown, race, advent, snowFight, shop, shopUI, money, ride, rideJoin, sleigh, FLY, duel, findPath, get mode() { return mode; }, get av() { return myAvatar; }, toggleDay, game, bld, collide, get day() { return dayVal; }, player, cam, orbit, peers, enter, keys, goFloor, chooseFloor };
+if (!supa || /^(127\.0\.0\.1|localhost)$/.test(location.hostname)) window.__work = { birthday, punchRank, snowmen, estate, goHome, leaveHome, village, furnShop, furnUI, decoOpen, decoClose, decoTake, decoTap, decoRotate, nearWhat, danceTap, sitDown, race, advent, snowFight, shop, shopUI, money, ride, rideJoin, sleigh, FLY, duel, findPath, get mode() { return mode; }, get av() { return myAvatar; }, toggleDay, game, bld, collide, get day() { return dayVal; }, player, cam, orbit, peers, enter, keys, goFloor, chooseFloor };
 window.__workMain = true;

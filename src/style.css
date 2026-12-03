@@ -547,3 +547,60 @@ dl.wal small { color: var(--muted); font-size: 11px; margin-left: 4px; }
 #punchFlash.show { animation: punchPop 0.6s ease-out both; }
 @keyframes punchPop { 0% { transform: translateX(-50%) scale(0.6); } 60% { transform: translateX(-50%) scale(1.08); } 100% { transform: translateX(-50%) scale(1); } }
 @media (max-width: 600px) { #punchFlash div { font-size: 24px; } }
+
+/* 🎂 생일 */
+.bday-pick { display: flex; gap: 8px; }
+.bday-pick select { flex: 1; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: inherit; font: inherit; }
+.bday-pick select option { color: #111; }
+.bday-btn { background: linear-gradient(135deg, rgba(255,120,170,.92), rgba(255,180,90,.92)) !important; }
+.bd-card { position: relative; overflow: hidden; text-align: center; max-width: 440px; }
+.bd-card h2 { margin: 8px 0 4px; font-size: 22px; line-height: 1.35; }
+.bd-card p { margin: 0 0 14px; opacity: .85; }
+.bd-cake { font-size: 72px; line-height: 1; margin-top: 6px; animation: bdBounce 1.4s ease-in-out infinite; }
+@keyframes bdBounce { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
+.bd-who { display: grid; gap: 8px; }
+.bd-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.bd-confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; opacity: .9; animation: bdFall 3.2s linear infinite; }
+.bd-confetti i:nth-child(1) { left: 0%; background: #ff5f7e; animation-delay: 0.00s; animation-duration: 2.60s; }
+.bd-confetti i:nth-child(2) { left: 37%; background: #ffd23f; animation-delay: 0.23s; animation-duration: 2.95s; }
+.bd-confetti i:nth-child(3) { left: 74%; background: #5ad1ff; animation-delay: 0.46s; animation-duration: 3.30s; }
+.bd-confetti i:nth-child(4) { left: 11%; background: #7cf29c; animation-delay: 0.69s; animation-duration: 3.65s; }
+.bd-confetti i:nth-child(5) { left: 48%; background: #b784ff; animation-delay: 0.92s; animation-duration: 4.00s; }
+.bd-confetti i:nth-child(6) { left: 85%; background: #ff9a3d; animation-delay: 1.15s; animation-duration: 2.60s; }
+.bd-confetti i:nth-child(7) { left: 22%; background: #ff5f7e; animation-delay: 1.38s; animation-duration: 2.95s; }
+.bd-confetti i:nth-child(8) { left: 59%; background: #ffd23f; animation-delay: 1.61s; animation-duration: 3.30s; }
+.bd-confetti i:nth-child(9) { left: 96%; background: #5ad1ff; animation-delay: 1.84s; animation-duration: 3.65s; }
+.bd-confetti i:nth-child(10) { left: 33%; background: #7cf29c; animation-delay: 2.07s; animation-duration: 4.00s; }
+.bd-confetti i:nth-child(11) { left: 70%; background: #b784ff; animation-delay: 2.30s; animation-duration: 2.60s; }
+.bd-confetti i:nth-child(12) { left: 7%; background: #ff9a3d; animation-delay: 2.53s; animation-duration: 2.95s; }
+.bd-confetti i:nth-child(13) { left: 44%; background: #ff5f7e; animation-delay: 2.76s; animation-duration: 3.30s; }
+.bd-confetti i:nth-child(14) { left: 81%; background: #ffd23f; animation-delay: 2.99s; animation-duration: 3.65s; }
+.bd-confetti i:nth-child(15) { left: 18%; background: #5ad1ff; animation-delay: 0.02s; animation-duration: 4.00s; }
+.bd-confetti i:nth-child(16) { left: 55%; background: #7cf29c; animation-delay: 0.25s; animation-duration: 2.60s; }
+.bd-confetti i:nth-child(17) { left: 92%; background: #b784ff; animation-delay: 0.48s; animation-duration: 2.95s; }
+.bd-confetti i:nth-child(18) { left: 29%; background: #ff9a3d; animation-delay: 0.71s; animation-duration: 3.30s; }
+.bd-confetti i:nth-child(19) { left: 66%; background: #ff5f7e; animation-delay: 0.94s; animation-duration: 3.65s; }
+.bd-confetti i:nth-child(20) { left: 3%; background: #ffd23f; animation-delay: 1.17s; animation-duration: 4.00s; }
+.bd-confetti i:nth-child(21) { left: 40%; background: #5ad1ff; animation-delay: 1.40s; animation-duration: 2.60s; }
+.bd-confetti i:nth-child(22) { left: 77%; background: #7cf29c; animation-delay: 1.63s; animation-duration: 2.95s; }
+.bd-confetti i:nth-child(23) { left: 14%; background: #b784ff; animation-delay: 1.86s; animation-duration: 3.30s; }
+.bd-confetti i:nth-child(24) { left: 51%; background: #ff9a3d; animation-delay: 2.09s; animation-duration: 3.65s; }
+.bd-confetti i:nth-child(25) { left: 88%; background: #ff5f7e; animation-delay: 2.32s; animation-duration: 4.00s; }
+.bd-confetti i:nth-child(26) { left: 25%; background: #ffd23f; animation-delay: 2.55s; animation-duration: 2.60s; }
+.bd-confetti i:nth-child(27) { left: 62%; background: #5ad1ff; animation-delay: 2.78s; animation-duration: 2.95s; }
+.bd-confetti i:nth-child(28) { left: 99%; background: #7cf29c; animation-delay: 3.01s; animation-duration: 3.30s; }
+@keyframes bdFall { 0% { transform: translateY(0) rotate(0); } 100% { transform: translateY(520px) rotate(540deg); } }
+#bdText { width: 100%; box-sizing: border-box; border: none; border-radius: 6px; padding: 14px; font: 16px/1.5 inherit; color: #333; box-shadow: 0 4px 14px rgba(0,0,0,.25); resize: vertical; transform: rotate(-1deg); margin: 6px 0 10px; }
+.bd-colors-row { display: flex; align-items: center; gap: 10px; justify-content: center; margin-bottom: 10px; font-size: 13px; opacity: .9; }
+.bd-colors { display: flex; gap: 8px; }
+.bd-colors button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,.4); }
+.bd-colors button.on { border-color: #fff; box-shadow: 0 0 0 2px #ff7aa8; }
+.bd-paper-card { max-width: 760px; width: min(760px, calc(100vw - 24px)); }
+.bd-paper { max-height: 70vh; overflow: auto; padding: 18px 14px 22px; border-radius: 12px; background: #fffaf0 repeating-linear-gradient(0deg, transparent 0 31px, rgba(160,140,110,.12) 31px 32px); color: #333; }
+.bd-paper-head { text-align: center; font: 800 15px/1.3 inherit; letter-spacing: 3px; color: #e0567f; margin-bottom: 14px; }
+.bd-paper-head b { display: inline-block; font-size: 30px; letter-spacing: 0; color: #333; margin-top: 4px; }
+.bd-notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
+.bd-note { padding: 14px 14px 10px; border-radius: 4px; box-shadow: 0 6px 14px rgba(0,0,0,.16); min-height: 96px; display: flex; flex-direction: column; justify-content: space-between; }
+.bd-note p { margin: 0 0 8px; white-space: pre-wrap; word-break: break-word; font-size: 15px; line-height: 1.5; color: #333; }
+.bd-note small { align-self: flex-end; font-weight: 700; color: #7a5a3a; }
+.bd-empty { text-align: center; color: #8a7a68; padding: 30px 0; }
