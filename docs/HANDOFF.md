@@ -403,3 +403,4 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 - 💎 명품 6 (cat 기존 + `lux: 1`, 부티크 '💎 명품' 칸): hmcoat · hmscarf · hmbag(손) · gvblazer · bbcape · vsshirt. 로고 없이 색 · 소재 분위기만.
 - setAcc 최대 8 → 12개(칸이 늘어서). 확인 그림: `tools/check/items1204.html?ids=...&ry=&duel=1`.
 - 서버 가격: **docs/items_1204.sql** (사용자 실행 필요 — 전엔 not_for_sale).
+- ✅ 12-04 사용자가 items_1204.sql 실행 완료 → 28종 판매 시작.
