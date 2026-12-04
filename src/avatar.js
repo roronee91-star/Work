@@ -516,71 +516,125 @@ function wingShape(w, h, round) { // 날개 한쪽 (x+ 쪽으로 펼침)
 }
 // ⚔️ 무기 (12-04): 손 기준 좌표 — 손 = (0, -0.27, 0), 날은 -y 쪽(팔을 내리면 아래). 결투 때는 오른손에, 평소엔 등에 멤
 export const WEAPONS = ['longsword', 'energysword', 'vaxe', 'trident', 'elfbow', 'wizstaff', 'squeaky', 'baguette'];
+// 모양 판(옆에서 본 윤곽)을 두께 있게 + 모서리를 둥글게 깎음 — 칼날 · 도끼날 같은 납작한 무기 부품
+function plate(pts, depth, bevel = 0.008) {
+  const sh = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y)));
+  const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 10 });
+  geo.translate(0, 0, -depth / 2); return geo;
+}
+const WM = {
+  blade: new THREE.MeshStandardMaterial({ color: 0xdce6f2, roughness: 0.22, metalness: 0.35, emissive: 0x334055 }),
+  edge: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1, metalness: 0.3, emissive: 0x8898b8 }),
+  gold: new THREE.MeshStandardMaterial({ color: 0xffcc4d, roughness: 0.25, metalness: 0.4, emissive: 0x5a3a00 }),
+  ruby: new THREE.MeshStandardMaterial({ color: 0xff2050, roughness: 0.05, metalness: 0.2, emissive: 0x900020, emissiveIntensity: 0.9 }),
+  emer: new THREE.MeshStandardMaterial({ color: 0x30e090, roughness: 0.05, metalness: 0.2, emissive: 0x0a6a3a, emissiveIntensity: 0.9 }),
+  leather: new THREE.MeshStandardMaterial({ color: 0x4a2a18, roughness: 0.7 }),
+  wrap: new THREE.MeshStandardMaterial({ color: 0x8a1f2a, roughness: 0.6 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x3a3e48, roughness: 0.3, metalness: 0.35 }),
+  core: new THREE.MeshBasicMaterial({ color: 0xeaffff }),
+  glow1: new THREE.MeshBasicMaterial({ color: 0x40d8ff, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }),
+  glow2: new THREE.MeshBasicMaterial({ color: 0x2080ff, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }),
+  orb: new THREE.MeshBasicMaterial({ color: 0xd8b0ff }),
+  orbGlow: new THREE.MeshBasicMaterial({ color: 0xa050ff, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }),
+  elfWood: new THREE.MeshStandardMaterial({ color: 0xe6d2a8, roughness: 0.45 }),
+  leaf: new THREE.MeshStandardMaterial({ color: 0x48b860, roughness: 0.5, side: THREE.DoubleSide }),
+};
 export function weaponModel(id, onBack = false) {
   const g = new THREE.Group();
   const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.scale.set(sx, sy, sz); g.add(m); return m; };
-  const shaft = (y0, y1, r, mat) => add(new THREE.CylinderGeometry(r, r, Math.abs(y1 - y0), 8), mat, 0, (y0 + y1) / 2, 0);
+  const shaft = (y0, y1, r, mat, seg = 10) => add(new THREE.CylinderGeometry(r, r, Math.abs(y1 - y0), seg), mat, 0, (y0 + y1) / 2, 0);
+  const wraps = (y0, y1, r, mat, n) => { for (let i = 0; i < n; i++) add(new THREE.TorusGeometry(r, r * 0.32, 6, 14), mat, 0, y0 + (y1 - y0) * (i + 0.5) / n, 0, Math.PI / 2 + 0.25, 0, 0); };
+  const gem = (geo, mat, x, y, z, s = 1) => add(geo, mat, x, y, z, 0, 0, 0, s, s, s);
   switch (id) {
-    case 'longsword': // 🗡️ 기사의 롱소드
-      add(new THREE.BoxGeometry(0.036, 0.44, 0.012), AM.steel, 0, -0.545, 0);
-      add(new THREE.ConeGeometry(0.026, 0.06, 4), AM.steel, 0, -0.795, 0, Math.PI, Math.PI / 4, 0, 1, 1, 0.35);
-      add(new THREE.BoxGeometry(0.008, 0.38, 0.014), AM.silver, 0, -0.53, 0);                     // 홈
-      add(new THREE.BoxGeometry(0.18, 0.026, 0.04), AM.gold, 0, -0.318, 0);                        // 가드
-      for (const e of [-1, 1]) add(new THREE.SphereGeometry(0.018, 8, 6), AM.gold, e * 0.09, -0.318, 0);
-      shaft(-0.2, -0.31, 0.017, AM.grip);
-      add(new THREE.SphereGeometry(0.024, 10, 8), AM.gold, 0, -0.195, 0);                          // 손잡이 끝
-      break;
-    case 'energysword': { // ⚡ 빛나는 에너지 검
-      shaft(-0.18, -0.33, 0.022, AM.silver);
-      for (const y of [-0.21, -0.25, -0.29]) add(new THREE.TorusGeometry(0.023, 0.005, 6, 12), AM.black, 0, y, 0, Math.PI / 2, 0, 0);
-      add(new THREE.CylinderGeometry(0.03, 0.026, 0.03, 10), AM.black, 0, -0.335, 0);
-      add(new THREE.CylinderGeometry(0.014, 0.018, 0.5, 10), AM.energy, 0, -0.6, 0);
-      add(new THREE.SphereGeometry(0.014, 8, 6), AM.energy, 0, -0.85, 0);
-      add(new THREE.CylinderGeometry(0.032, 0.034, 0.52, 12, 1, true), AM.energyGlow, 0, -0.6, 0);
+    case 'longsword': { // 🗡️ 기사의 롱소드: 넓은 다이아 단면 칼날 · 날개 모양 금 가드 · 루비
+      add(plate([[-0.045, 0], [0.045, 0], [0.04, -0.5], [0, -0.6], [-0.04, -0.5]], 0.012, 0.01), WM.blade, 0, -0.32, 0);
+      add(new THREE.BoxGeometry(0.014, 0.46, 0.036), WM.edge, 0, -0.56, 0);                                  // 가운데 홈(반짝)
+      add(plate([[-0.15, 0.01], [-0.06, 0.03], [0, 0.05], [0.06, 0.03], [0.15, 0.01], [0.12, -0.02], [0.05, -0.015], [0, -0.03], [-0.05, -0.015], [-0.12, -0.02]], 0.03, 0.01), WM.gold, 0, -0.32, 0);
+      for (const e of [-1, 1]) gem(new THREE.SphereGeometry(0.022, 12, 10), WM.gold, e * 0.15, -0.31, 0);
+      gem(new THREE.OctahedronGeometry(0.026, 0), WM.ruby, 0, -0.33, 0.03);
+      shaft(-0.17, -0.31, 0.02, WM.leather); wraps(-0.18, -0.3, 0.022, WM.gold, 4);
+      gem(new THREE.SphereGeometry(0.032, 14, 10), WM.gold, 0, -0.155, 0); gem(new THREE.OctahedronGeometry(0.02, 0), WM.ruby, 0, -0.155, 0.028);
       break;
     }
-    case 'vaxe': { // 🪓 바이킹 도끼
-      shaft(-0.18, -0.68, 0.016, AM.wood);
-      for (const y of [-0.24, -0.28, -0.32]) add(new THREE.TorusGeometry(0.018, 0.005, 6, 12), AM.leather, 0, y, 0, Math.PI / 2, 0, 0);
-      const blade = new THREE.CylinderGeometry(0.11, 0.11, 0.018, 18, 1, false, 0, Math.PI); blade.rotateX(Math.PI / 2); blade.rotateZ(-Math.PI / 2);
-      add(blade, AM.steel, 0.025, -0.62, 0);
-      add(new THREE.BoxGeometry(0.06, 0.07, 0.03), AM.steel, 0.01, -0.62, 0);
-      add(new THREE.ConeGeometry(0.02, 0.07, 4), AM.steel, -0.05, -0.62, 0, 0, 0, Math.PI / 2);   // 뒤 가시
+    case 'energysword': { // ⚡ 빛나는 에너지 검: 흰 심 + 파란 빛 두 겹 · 금속 손잡이
+      shaft(-0.15, -0.34, 0.028, WM.dark, 14);
+      for (const y of [-0.19, -0.24, -0.29]) add(new THREE.TorusGeometry(0.029, 0.007, 6, 16), AM.silver, 0, y, 0, Math.PI / 2, 0, 0);
+      add(new THREE.CylinderGeometry(0.042, 0.03, 0.05, 14), AM.silver, 0, -0.36, 0);
+      add(new THREE.BoxGeometry(0.02, 0.04, 0.02), WM.ruby, 0.03, -0.25, 0);
+      add(new THREE.CapsuleGeometry(0.016, 0.62, 6, 12), WM.core, 0, -0.71, 0);
+      add(new THREE.CapsuleGeometry(0.032, 0.62, 6, 14), WM.glow1, 0, -0.71, 0);
+      add(new THREE.CapsuleGeometry(0.06, 0.64, 6, 16), WM.glow2, 0, -0.71, 0);
+      g.userData.glow = true;
       break;
     }
-    case 'trident': // 🔱 삼지창
-      shaft(-0.05, -0.7, 0.013, AM.gold);
-      add(new THREE.BoxGeometry(0.16, 0.022, 0.022), AM.gold, 0, -0.71, 0);
-      for (const x of [-0.07, 0, 0.07]) { add(new THREE.CylinderGeometry(0.01, 0.01, x ? 0.12 : 0.16, 6), AM.gold, x, x ? -0.775 : -0.795, 0); add(new THREE.ConeGeometry(0.022, 0.06, 4), AM.gold, x, x ? -0.86 : -0.9, 0, Math.PI, 0, 0); }
-      add(new THREE.OctahedronGeometry(0.022, 0), AM.sapphire, 0, -0.7, 0.012);
+    case 'vaxe': { // 🪓 바이킹 도끼: 큰 초승달 양날 · 가죽 감은 자루 · 금 장식
+      shaft(-0.15, -0.74, 0.02, AM.wood); wraps(-0.18, -0.36, 0.022, WM.leather, 6);
+      const crescent = [[0, 0.07], [0.06, 0.08], [0.15, 0.14], [0.2, 0.06], [0.21, -0.02], [0.2, -0.1], [0.15, -0.18], [0.06, -0.1], [0, -0.08]];
+      add(plate(crescent, 0.02, 0.01), WM.blade, 0.015, -0.66, 0);
+      add(plate(crescent.map(([x, y]) => [x * 0.55, y * 0.7]), 0.024, 0.008), WM.dark, -0.015, -0.66, 0, 0, Math.PI, 0);
+      add(new THREE.BoxGeometry(0.06, 0.12, 0.05), WM.gold, 0, -0.66, 0);
+      for (const y of [-0.62, -0.7]) gem(new THREE.SphereGeometry(0.011, 8, 6), WM.ruby, 0, y, 0.028);
+      gem(new THREE.ConeGeometry(0.025, 0.06, 6), WM.gold, 0, -0.77, 0, 1);
       break;
-    case 'elfbow': { // 🏹 엘프 활 (+ 등에 화살통)
-      const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8 * 2 - 1; pts.push([0, -0.27 + t * 0.3, 0.09 * (1 - t * t) + 0.01]); }
-      for (let i = 0; i < 8; i++) rod(g, pts[i], pts[i + 1], 0.011, AM.wood, 0.011);
-      rod(g, pts[0], pts[8], 0.003, AM.string);
-      add(new THREE.CylinderGeometry(0.016, 0.016, 0.07, 8), AM.leather, 0, -0.27, 0.1);
-      for (const t of [0, 8]) add(new THREE.SphereGeometry(0.014, 8, 6), AM.gold, ...pts[t]);
+    }
+    case 'trident': { // 🔱 황금 삼지창: 굵은 창살 · 갈고리 · 큰 사파이어
+      shaft(-0.03, -0.72, 0.017, WM.gold, 12); wraps(-0.2, -0.34, 0.019, WM.wrap, 5);
+      add(plate([[-0.12, 0], [0.12, 0], [0.1, -0.04], [0, -0.06], [-0.1, -0.04]], 0.024, 0.008), WM.gold, 0, -0.72, 0);
+      for (const x of [-0.1, 0, 0.1]) {
+        const L = x ? 0.16 : 0.22;
+        add(new THREE.CylinderGeometry(0.013, 0.016, L, 8), WM.gold, x, -0.76 - L / 2, 0);
+        add(plate([[-0.03, 0], [0.03, 0], [0, -0.09]], 0.016, 0.006), WM.blade, x, -0.76 - L, 0);
+        if (x) add(plate([[0, 0], [0.035 * Math.sign(x), 0.03], [0.02 * Math.sign(x), -0.02]], 0.012, 0.004), WM.blade, x, -0.78 - L * 0.6, 0);
+      }
+      gem(new THREE.OctahedronGeometry(0.04, 0), AM.sapphire, 0, -0.74, 0.02, 1);
+      gem(new THREE.SphereGeometry(0.026, 12, 10), WM.gold, 0, -0.02, 0);
+      break;
+    }
+    case 'elfbow': { // 🏹 엘프 활: 크림색 곡선 + 끝이 젖혀진 리커브 · 금 장식 · 잎사귀
+      const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12 * 2 - 1; const z = 0.13 * (1 - t * t) - (Math.abs(t) > 0.82 ? (Math.abs(t) - 0.82) * 0.5 : 0); pts.push([0, -0.27 + t * 0.4, z + 0.02]); }
+      for (let i = 0; i < 12; i++) { const th = 0.017 - Math.abs(i - 5.5) * 0.0012; rod(g, pts[i], pts[i + 1], th, WM.elfWood, th); }
+      rod(g, pts[0], pts[12], 0.003, AM.string);
+      add(new THREE.CylinderGeometry(0.022, 0.022, 0.1, 10), WM.leather, 0, -0.27, 0.15);
+      for (const t of [0, 12]) gem(new THREE.SphereGeometry(0.018, 10, 8), WM.gold, ...pts[t]);
+      for (const t of [3, 9]) { const [, y, z] = pts[t]; add(new THREE.TorusGeometry(0.02, 0.006, 6, 12), WM.gold, 0, y, z, Math.PI / 2, 0, 0); }
+      for (const e of [-1, 1]) add(plate([[0, 0], [0.04, 0.03], [0.07, 0], [0.04, -0.02]], 0.004, 0.002), WM.leaf, e * 0.01, -0.27 + e * 0.07, 0.16, 0, Math.PI / 2, e * 0.6);
+      gem(new THREE.OctahedronGeometry(0.018, 0), WM.emer, 0, -0.27, 0.175);
       if (onBack) { /* 화살통 */
-        add(new THREE.CylinderGeometry(0.045, 0.04, 0.3, 12), AM.leather, -0.12, -0.12, -0.04);
-        for (const [dx, dz] of [[-0.015, 0], [0.015, 0.01], [0, -0.015]]) { add(new THREE.CylinderGeometry(0.004, 0.004, 0.12, 5), AM.wood, -0.12 + dx, 0.07, -0.04 + dz); add(new THREE.ConeGeometry(0.018, 0.04, 3), AM.fletch, -0.12 + dx, 0.14, -0.04 + dz); }
+        add(new THREE.CylinderGeometry(0.055, 0.045, 0.34, 14), WM.leather, -0.13, -0.12, -0.05);
+        for (const y of [-0.01, -0.23]) add(new THREE.TorusGeometry(0.055, 0.008, 6, 14), WM.gold, -0.13, y, -0.05, Math.PI / 2, 0, 0);
+        for (const [dx, dz] of [[-0.02, 0], [0.02, 0.012], [0, -0.02], [0.01, 0.022]]) { add(new THREE.CylinderGeometry(0.004, 0.004, 0.14, 5), AM.wood, -0.13 + dx, 0.1, -0.05 + dz); add(plate([[0, 0], [0.02, 0.04], [0, 0.06], [-0.02, 0.04]], 0.002, 0.001), AM.fletch, -0.13 + dx, 0.15, -0.05 + dz); }
       }
       break;
     }
-    case 'wizstaff': // 🪄 마법사 지팡이
-      shaft(-0.12, -0.64, 0.015, AM.woodDk);
-      add(new THREE.TorusGeometry(0.045, 0.012, 8, 16, Math.PI * 1.5), AM.woodDk, 0, -0.68, 0, 0, Math.PI / 2, 0);
-      add(new THREE.SphereGeometry(0.035, 16, 12), AM.magic, 0, -0.7, 0);
-      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; add(new THREE.OctahedronGeometry(0.01, 0), AM.diamond, Math.cos(a) * 0.065, -0.7, Math.sin(a) * 0.065); }
+    case 'wizstaff': { // 🪄 마법사 지팡이: 꼬인 나무 · 발톱이 감싼 빛나는 보라 구슬 · 떠도는 반짝이
+      shaft(-0.1, -0.66, 0.018, AM.woodDk);
+      for (let i = 0; i < 14; i++) { const y = -0.12 - i * 0.04, a = i * 0.9; add(new THREE.SphereGeometry(0.012, 6, 5), AM.wood, Math.cos(a) * 0.018, y, Math.sin(a) * 0.018); }
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; rod(g, [0, -0.66, 0], [Math.cos(a) * 0.05, -0.72, Math.sin(a) * 0.05], 0.009, AM.woodDk, 0.012); rod(g, [Math.cos(a) * 0.05, -0.72, Math.sin(a) * 0.05], [Math.cos(a) * 0.02, -0.8, Math.sin(a) * 0.02], 0.004, WM.gold, 0.009); }
+      gem(new THREE.SphereGeometry(0.048, 18, 14), WM.orb, 0, -0.75, 0);
+      gem(new THREE.SphereGeometry(0.08, 18, 14), WM.orbGlow, 0, -0.75, 0);
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; gem(new THREE.OctahedronGeometry(0.012, 0), AM.diamond, Math.cos(a) * 0.1, -0.75 + Math.sin(a * 2) * 0.03, Math.sin(a) * 0.1); }
+      add(new THREE.TorusGeometry(0.024, 0.008, 6, 14), WM.gold, 0, -0.64, 0, Math.PI / 2, 0, 0);
       g.userData.glow = true;
       break;
-    case 'squeaky': // 🔨 뿅망치
-      shaft(-0.18, -0.5, 0.018, AM.hamYellow);
-      add(new THREE.CylinderGeometry(0.075, 0.075, 0.12, 16), AM.hamRed, 0, -0.56, 0, 0, 0, Math.PI / 2);
-      for (const e of [-1, 1]) { add(new THREE.CylinderGeometry(0.08, 0.08, 0.035, 16), AM.hamBlue, e * 0.08, -0.56, 0, 0, 0, Math.PI / 2); add(new THREE.TorusGeometry(0.07, 0.01, 6, 16), AM.hamYellow, e * 0.06, -0.56, 0, 0, Math.PI / 2, 0); }
+    }
+    case 'squeaky': { // 🔨 뿅망치: 큰 빨강 머리 · 파란 주름 끝 · 노란 손잡이 · 별 무늬
+      shaft(-0.16, -0.54, 0.024, AM.hamYellow, 12);
+      for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(0.025, 0.006, 6, 12), AM.hamRed, 0, -0.2 - i * 0.04, 0, Math.PI / 2, 0, 0);
+      add(new THREE.CylinderGeometry(0.11, 0.11, 0.17, 20), AM.hamRed, 0, -0.62, 0, 0, 0, Math.PI / 2);
+      for (const e of [-1, 1]) {
+        for (let k = 0; k < 3; k++) add(new THREE.CylinderGeometry(0.118 - k * 0.006, 0.118 - k * 0.006, 0.022, 20), k % 2 ? AM.hamYellow : AM.hamBlue, e * (0.095 + k * 0.022), -0.62, 0, 0, 0, Math.PI / 2);
+        add(new THREE.SphereGeometry(0.1, 18, 12), AM.hamBlue, e * 0.16, -0.62, 0, 0, 0, 0, 0.35, 1, 1);
+      }
+      add(starGeo(0.045, 0.02, 0.01), AM.hamYellow, 0, -0.62, 0.11);
+      add(starGeo(0.045, 0.02, 0.01), AM.hamYellow, 0, -0.62, -0.11, 0, Math.PI, 0);
       break;
-    case 'baguette': { // 🥖 바게트 검
-      add(new THREE.CapsuleGeometry(0.036, 0.5, 6, 12), AM.bread, 0, -0.47, 0);
-      for (let i = 0; i < 5; i++) add(new THREE.BoxGeometry(0.05, 0.012, 0.03), AM.breadDk, 0.012, -0.32 - i * 0.075, 0.025, 0.3, 0, 0.5);
+    }
+    case 'baguette': { // 🥖 바게트 검: 큼직한 빵 · 칼집 무늬 · 밀가루 · 빵 손잡이 끝에 리본
+      add(new THREE.CapsuleGeometry(0.05, 0.6, 8, 16), AM.bread, 0, -0.5, 0, 0, 0, 0, 1, 1, 0.85);
+      for (let i = 0; i < 6; i++) add(new THREE.CapsuleGeometry(0.012, 0.06, 4, 8), AM.breadDk, 0, -0.3 - i * 0.085, 0.04, 0.6, 0, 0);
+      for (let i = 0; i < 10; i++) gem(new THREE.SphereGeometry(0.006, 5, 4), AM.white, ((i * 37) % 7 - 3) * 0.012, -0.25 - i * 0.05, 0.042);
+      add(new THREE.TorusGeometry(0.045, 0.01, 6, 16), AM.hamRed, 0, -0.22, 0, Math.PI / 2, 0, 0);
+      for (const e of [-1, 1]) add(plate([[0, 0], [0.05, 0.02], [0.05, -0.02]], 0.004, 0.002), AM.hamRed, e * 0.04, -0.22, 0.03, 0, 0, e > 0 ? 0 : Math.PI);
       break;
     }
   }
@@ -956,7 +1010,7 @@ export function makeAcc(id) {
     }
     // ----- ⚔️ 무기 (12-04): 평소엔 등에 비스듬히 멤 (결투 때는 attachAcc가 손에 따로 듦) -----
     case 'longsword': case 'energysword': case 'vaxe': case 'trident': case 'elfbow': case 'wizstaff': case 'squeaky': case 'baguette': {
-      const w = weaponModel(id, true); w.position.set(-0.06, 0.95, -0.26); w.rotation.set(0.12, 0, 0.32); g.add(w);
+      const w = weaponModel(id, true); w.position.set(-0.13, 0.86, -0.27); w.rotation.set(0.1, 0, 0.62); w.scale.setScalar(0.92); g.add(w); /* 오른쪽 어깨 위로 손잡이, 왼쪽 엉덩이 쪽으로 비스듬히 (12-04 "위치가 애매") */
       g.userData.weapon = true;
       break;
     }
@@ -1186,7 +1240,7 @@ export class Avatar {
     this.attachAcc();
   }
   setSword(on) { this.swordOn = on; this.syncWeapon(); }
-  syncWeapon() { const on = !!this.swordOn, w = !!this.weaponHand; if (this.sword) this.sword.visible = on && !w; if (this.weaponHand) this.weaponHand.visible = on; if (this.weaponBack) this.weaponBack.visible = !on; }
+  syncWeapon() { const on = !!this.swordOn, w = !!this.weaponHand; if (this.sword) this.sword.visible = on && !w; if (this.weaponBack) this.weaponBack.visible = false; }
   // 결투에서 지면 뒤로 쓰러짐
   knockout(on) { this.ko = on; this.koStart = null; if (!on) { this.body.rotation.x = 0; this.body.position.z = 0; } }
   applyKO(now) {
@@ -1228,8 +1282,10 @@ export class Avatar {
       if (a.userData.feet) { this.legL.add(a); const b = makeAcc(id); this.legR.add(b); this.accExtra.push(a, b); continue; }
       if (a.userData.hands) { this.armL.add(a); const b = makeAcc(id); this.armR.add(b); this.accExtra.push(a, b); continue; }
       if (a.userData.weapon) { /* ⚔️ 등에 멘 것 + 결투 때 오른손에 들 것 */
-        const hand = weaponModel(id); hand.visible = !!this.swordOn; this.armR.add(hand); this.accExtra.push(hand);
-        this.weaponBack = a; this.weaponHand = hand; a.visible = !this.swordOn;
+        /* 12-04 '위치가 애매' → 평소에도 오른손에 들고 어깨에 걸침(날이 위 · 뒤로), 결투 땐 앞으로 휘두름. 등에 멘 것은 안 씀 */
+        const hand = new THREE.Group(); hand.position.set(0.02, -0.27, 0.02); const wm = weaponModel(id); wm.position.y = 0.27; hand.add(wm);
+        this.armR.add(hand); this.accExtra.push(hand);
+        this.weaponBack = a; this.weaponHand = hand; a.visible = false;
       }
       this.accGroup.add(a);
       const sl = a.userData.sleeve;
@@ -1381,6 +1437,11 @@ export class Avatar {
         if (a.userData.spin) a.userData.spin.rotation.y = this.accT * 1.6;
         if (a.userData.tail) { a.userData.tail.rotation.y = Math.sin(this.accT * 3) * 0.45; a.userData.tail.rotation.x = Math.sin(this.accT * 1.7) * 0.08; }
       }
+    }
+    if (this.weaponHand) { /* ⚔️ 결투: 앞으로 / 평소: 어깨에 걸침 / 앉으면 숨김 */
+      const duel = !!this.swordOn, wh = this.weaponHand;
+      wh.visible = duel || !this.sitting;
+      if (duel) wh.rotation.set(0, 0, 0); else wh.rotation.set(Math.PI + 0.22, 0, 0.32); /* 날이 위로 · 바깥 · 살짝 앞으로 (앞에서도 보이게) */
     }
     if (this.sitting) {
       // 앉은 자세: 다리는 앞으로, 손은 무릎 위

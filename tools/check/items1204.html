@@ -4,20 +4,25 @@
 <script type="module">
 // 12-04 새 아이템 확인용: ?ids=a,b,c (&ry=0.5 &duel=1 결투 자세 · 손에 든 무기)
 import * as THREE from 'three';
-import { Avatar } from '../../src/avatar.js';
+import { Avatar, weaponModel } from '../../src/avatar.js';
 const q = new URLSearchParams(location.search), IDS = (q.get('ids') || '').split(','), RY = +(q.get('ry') ?? 0.45), DUEL = q.get('duel');
 const W = 1400, H = 820, r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(W, H); document.body.appendChild(r.domElement);
 r.toneMapping = THREE.ACESFilmicToneMapping;
 const s = new THREE.Scene(); s.background = new THREE.Color(0x2a3140);
 s.add(new THREE.HemisphereLight(0xeef2ff, 0x40352c, 2.3)); const k = new THREE.DirectionalLight(0xffffff, 2.2); k.position.set(2, 3, 4); s.add(k);
-const cam = new THREE.PerspectiveCamera(20, W / H, 0.1, 50); cam.position.set(0, 1.6, 12); cam.lookAt(0, 0.85, 0);
+const cam = new THREE.PerspectiveCamera(20, W / H, 0.1, 50); cam.position.set(0, 1.6, q.get('views') ? 15 : 12); cam.lookAt(0, q.get('views') ? 0.6 : 0.85, 0);
+const VIEWS = q.get('views'); /* 한 아이템을 앞 · 옆 · 뒤로 */
 const per = Math.min(IDS.length, 6), rows = Math.ceil(IDS.length / 6);
-IDS.forEach((id, i) => {
+if (q.get('solo')) { /* 무기만 크게 */
+  IDS.forEach((id, i) => { const w = weaponModel(id, true); w.scale.setScalar(2.2); w.rotation.set(0, 0.5, Math.PI); w.position.set((i - (IDS.length - 1) / 2) * 0.95, 0.15, 0); s.add(w); });
+  cam.position.set(0, 1.0, 12); cam.lookAt(0, 0.9, 0);
+} else IDS.forEach((id, i) => {
   const col = i % 6, row = Math.floor(i / 6), g = i % 2 ? 'm' : 'f';
   const a = new Avatar('', ['#4f8cff', '#3a3f4a', '#ff6b6b', '#3ecf8e', '#ffb547', '#b47cff'][i % 6], g, `${g === 'f' ? 1 : 0}${i % 8}${i % 5}${g === 'f' ? 1 : 0}0`); a.label.visible = false;
   a.setAcc([id]);
   if (DUEL) { a.setBoxing(true); a.setSword(true); a.punchAt = -1; }
-  a.root.position.set((col - (per - 1) / 2) * 1.15, 1.25 - (row - (rows - 1) / 2) * 1.45 - 0.4, 0); a.root.rotation.y = RY + (DUEL ? -0.9 : 0);
+  if (q.get('hold')) a.setSword(true);
+  a.root.position.set((col - (per - 1) / 2) * 1.15, 1.25 - (row - (rows - 1) / 2) * 1.45 - 0.4, 0); a.root.rotation.y = (VIEWS ? [0.5, Math.PI / 2, Math.PI - 0.5][row % 3] : RY) + (DUEL ? -0.9 : 0);
   s.add(a.root);
   for (let t = 0; t < 30; t++) a.animate(0.03, 0, t * 0.03 + 0.06);
 });

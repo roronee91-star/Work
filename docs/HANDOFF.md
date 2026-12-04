@@ -404,3 +404,4 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 - setAcc 최대 8 → 12개(칸이 늘어서). 확인 그림: `tools/check/items1204.html?ids=...&ry=&duel=1`.
 - 서버 가격: **docs/items_1204.sql** (사용자 실행 필요 — 전엔 not_for_sale).
 - ✅ 12-04 사용자가 items_1204.sql 실행 완료 → 28종 판매 시작.
+- 12-04 '무기가 볼품없다 · 위치 애매 · 등에 멘 건 별로' → `weaponModel` 다시 만듦(plate = ExtrudeGeometry 윤곽 판, WM 재질: 밝은 칼날 · 금 · 보석 · 빛 겹), 약 1.5배. 등에 메기는 없앰(weaponBack 항상 숨김): 오른손 피벗(weaponHand)에 들고 평소엔 날을 위 · 바깥으로 세움(rotation π+0.22, 0, 0.32), 결투 땐 앞으로(0,0,0), 앉으면 숨김. 확인: items1204.html `&solo=1`(무기만 크게) · `&views=1`.
