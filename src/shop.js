@@ -50,12 +50,44 @@ export const ITEMS = [
   { id: 'cap', name: '블랙 볼캡', icon: '🧢', slot: 'head', price: 50000, men: 1 },
   { id: 'beanie', name: '그레이 니트 비니', icon: '🧶', slot: 'head', price: 40000, men: 1 },
   { id: 'briefcase', name: '가죽 서류가방', icon: '💼', slot: 'bag', price: 250000, cat: 'bag', men: 1 },
+  // ⚔️ 무기 (12-04): 평소엔 등에 메고, ⚔️ 결투 때 손에 들고 싸워요
+  { id: 'longsword', name: '기사의 롱소드', icon: '🗡️', slot: 'weapon', price: 300000, cat: 'weapon' },
+  { id: 'energysword', name: '빛나는 에너지 검', icon: '⚡', slot: 'weapon', price: 600000, cat: 'weapon' },
+  { id: 'vaxe', name: '바이킹 도끼', icon: '🪓', slot: 'weapon', price: 280000, cat: 'weapon' },
+  { id: 'trident', name: '황금 삼지창', icon: '🔱', slot: 'weapon', price: 350000, cat: 'weapon' },
+  { id: 'elfbow', name: '엘프 활', icon: '🏹', slot: 'weapon', price: 320000, cat: 'weapon' },
+  { id: 'wizstaff', name: '마법사 지팡이', icon: '🪄', slot: 'weapon', price: 450000, cat: 'weapon' },
+  { id: 'squeaky', name: '뿅망치', icon: '🔨', slot: 'weapon', price: 80000, cat: 'weapon' },
+  { id: 'baguette', name: '바게트 검', icon: '🥖', slot: 'weapon', price: 50000, cat: 'weapon' },
+  // 👗 옷 (12-04)
+  { id: 'longpadB', name: '블랙 롱패딩', icon: '🧥', slot: 'body', price: 380000, cat: 'wear', men: 2 },
+  { id: 'longpadW', name: '화이트 롱패딩', icon: '🤍', slot: 'body', price: 380000, cat: 'wear' },
+  { id: 'knitvest', name: '꽈배기 니트 조끼 & 셔츠', icon: '🧶', slot: 'body', price: 220000, cat: 'wear', men: 2 },
+  { id: 'uglyxmas', name: '어글리 크리스마스 스웨터', icon: '🎄', slot: 'body', price: 150000, cat: 'wear' },
+  { id: 'dobok', name: '태권도복', icon: '🥋', slot: 'body', price: 200000, cat: 'wear', men: 2 },
+  { id: 'hanbok', name: '고운 한복', icon: '👘', slot: 'body', price: 480000, cat: 'wear' },
+  // 💎 명품 라인 (12-04)
+  { id: 'hmcoat', name: '엘으매스 오렌지 캐시미어 코트', icon: '🧡', slot: 'body', price: 880000, cat: 'wear', lux: 1 },
+  { id: 'hmscarf', name: '엘으매스 실크 트윌리 스카프', icon: '🎀', slot: 'neck', price: 280000, cat: 'wear', lux: 1 },
+  { id: 'hmbag', name: '엘으매스 탄 가죽 토트', icon: '👜', slot: 'bag', price: 1500000, cat: 'bag', lux: 1 },
+  { id: 'gvblazer', name: '지방사 블랙 롱 블레이저', icon: '🖤', slot: 'body', price: 820000, cat: 'wear', lux: 1, men: 2 },
+  { id: 'bbcape', name: '베르베르 베이지 체크 케이프', icon: '🧥', slot: 'body', price: 760000, cat: 'wear', lux: 1 },
+  { id: 'vsshirt', name: '사체 바로크 실크 셔츠', icon: '✨', slot: 'body', price: 690000, cat: 'wear', lux: 1, men: 2 },
+  // ✨ 액세서리 (12-04)
+  { id: 'headphones', name: '민트 헤드폰', icon: '🎧', slot: 'head', price: 90000 },
+  { id: 'checkscarf', name: '체크 머플러', icon: '🧣', slot: 'neck', price: 70000, cat: 'wear' },
+  { id: 'mittens', name: '벙어리장갑', icon: '🧤', slot: 'hands', price: 40000 },
+  { id: 'hornrim', name: '뿔테 안경', icon: '👓', slot: 'face', price: 35000, men: 2 },
+  { id: 'fedora', name: '중절모', icon: '🎩', slot: 'head', price: 120000, men: 2 },
+  { id: 'bearears', name: '곰돌이 귀 머리띠', icon: '🐻', slot: 'head', price: 60000 },
+  { id: 'foxtail', name: '여우 꼬리', icon: '🦊', slot: 'back', price: 180000 },
+  { id: 'starmoon', name: '둥둥 별 · 달', icon: '🌙', slot: 'top', price: 200000 },
 ];
 for (const id of ['glasses', 'sunglasses', 'backpack', 'muffler', 'navysuit', 'tuxedo']) ITEMS.find((it) => it.id === id).men = 2; /* 남성 칸에도 보이게 (새 남성 옷 다음에) */
 // 🎄 크리스마스 출석 한정판: 팔지 않고 진열만(출석해야 받음) — advent.js
 for (const r of XMAS_REWARDS) ITEMS.push({ id: r.id, name: r.name, icon: r.icon, slot: r.slot, price: 0, cat: 'xmas', limited: r.xday ? '12/25 당일 출석' : `출석 ${r.n}일` });
 for (const it of ITEMS) it.cat ||= 'acc';
-const CATS = { all: '전체', men: '🕴 남성', xmas: '🎄 출석 한정', acc: '✨ 액세서리', bag: '👜 가방', wear: '👗 옷', ride: '🛴 탈것' };
+const CATS = { all: '전체', lux: '💎 명품', men: '🕴 남성', xmas: '🎄 출석 한정', weapon: '⚔️ 무기', acc: '✨ 액세서리', bag: '👜 가방', wear: '👗 옷', ride: '🛴 탈것' };
 export const SHOP = { x0: 17.5, x1: 25.5, z0: -8, z1: 0, door: [-5.1, -2.9], counter: { x: 23.1, z: -4 }, clerk: { x: 24.75, z: -4 } };
 const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
 
@@ -197,7 +229,7 @@ export function createShopUI(api) {
     $('shopCats').innerHTML = Object.entries(CATS).map(([k, v]) => `<button type="button" data-c="${k}" class="${k === cat ? 'on' : ''}">${v}</button>`).join('');
     $('shopCats').querySelectorAll('button').forEach((b) => (b.onclick = () => { cat = b.dataset.c; render(); }));
     $('shopCash').innerHTML = `지갑 현금 <b>${won(money.cash())}</b>`;
-    const list = (tab === 'buy' ? ITEMS : ITEMS.filter((it) => owned.includes(it.id))).filter((it) => cat === 'all' || it.cat === cat || (cat === 'men' && it.men)).sort((a, b) => cat === 'men' ? a.men - b.men : 0);
+    const list = (tab === 'buy' ? ITEMS : ITEMS.filter((it) => owned.includes(it.id))).filter((it) => cat === 'all' || it.cat === cat || (cat === 'men' && it.men) || (cat === 'lux' && it.lux)).sort((a, b) => cat === 'men' ? a.men - b.men : 0);
     $('shopGrid').innerHTML = list.length ? list.map((it) => {
       const has = owned.includes(it.id), on = wear[it.slot] === it.id;
       const btn = !has && it.limited ? `<button data-xmas class="limited">🔒 ${it.limited}</button>` : !has ? `<button data-buy="${it.id}" ${money.cash() < it.price ? 'class="poor"' : ''}>${won(it.price)}</button>` : `<button data-wear="${it.id}" class="${on ? 'on' : ''}">${it.slot === 'ride' ? (on ? '✔ 타는 중 (내리기)' : '🛴 타기') : on ? '✔ 착용 중 (벗기)' : '착용하기'}</button>`;

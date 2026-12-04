@@ -396,3 +396,10 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 - `src/birthday.js` `createBirthday`: 들어오면 오늘(한국 날짜) 생일인 사람 목록 → 다른 창이 3초 이상 없을 때 #bdayModal(케이크 · 꽃가루, 하루 한 번 localStorage `work-bday-seen`). 남의 생일이면 [✍️ 축하 메시지 쓰기] → #bdWriteModal(200자 · 쪽지 색 6) → `bday_msg_add` + 이벤트 `{t:'bday'}`로 주인에게 토스트. 내 생일이면 [💌 롤링페이퍼] → #bdPaperModal(비스듬한 쪽지들). 위쪽 🎂 버튼(#btnBday)은 내 생일이거나 쪽지가 있을 때.
 - 서버 **docs/birthday.sql**: birthdays(누구나 읽기) · bday_msgs(직접 읽기 금지) · `birthday_set`(본인) · `bday_msg_add`(받는 사람 생일 당일만, 자기 자신 안 됨, 한 사람 한 장 — 다시 쓰면 고침) · `bday_msgs_mine`(본인만, 올해 것). 로컬 Postgres 확인. SQL 전이면 로컬 데모(localStorage).
 - ✅ 12-03 사용자가 birthday.sql 실행 완료.
+
+## ⚔️ 새 아이템 28종 (12-04, 사용자: '옷 · 액세서리 더, 칼 같은 게임 무기도' → '다 좋다' → '명품 느낌 더: 엘으매스 지방사 베르베르 사체')
+- 무기 8 (새 칸 slot 'weapon', 부티크 cat 'weapon'): longsword · energysword · vaxe · trident · elfbow · wizstaff · squeaky · baguette. avatar.js `weaponModel(id, onBack)`(손 기준: 손 y -0.27, 날은 -y). makeAcc는 등에 멘 모양 + userData.weapon → attachAcc가 오른손용 복사본(weaponHand)을 따로 달고 `syncWeapon()`: 결투(setSword true)면 손에 든 무기 · 기본 칼 숨김 · 등 것 숨김. 결투 상대도 acc 목록으로 똑같이 보임.
+- 옷 6: longpadB · longpadW · knitvest · uglyxmas · dobok · hanbok. 액세서리 8: headphones · checkscarf · mittens(새 칸 'hands', 두 손에) · hornrim · fedora · bearears · foxtail(살랑, userData.tail) · starmoon(bob · spin).
+- 💎 명품 6 (cat 기존 + `lux: 1`, 부티크 '💎 명품' 칸): hmcoat · hmscarf · hmbag(손) · gvblazer · bbcape · vsshirt. 로고 없이 색 · 소재 분위기만.
+- setAcc 최대 8 → 12개(칸이 늘어서). 확인 그림: `tools/check/items1204.html?ids=...&ry=&duel=1`.
+- 서버 가격: **docs/items_1204.sql** (사용자 실행 필요 — 전엔 not_for_sale).
