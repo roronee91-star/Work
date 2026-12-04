@@ -1,7 +1,7 @@
 // 💰 월급 · 지갑 · 💹 투자 (모두 게임 속 가상 돈)
 // - 사옥에 접속해 있는 시간만큼 시급(2026년 최저임금 10,320원)으로 일급이 쌓임 (다른 탭에 가 있어도 셈, 하루 최대 12시간)
 // - 일급은 일하는 대로 바로 지갑 현금으로 들어옴 (예전에 25일 월급으로 쌓여 있던 돈도 들어오면 바로 지급)
-// - 3층 투자 상담실: 가상 주식 4종목(가격이 1시간마다 바뀜, 모두 같은 가격) · 적금(하루 0.1% 이자)
+// - 3층 투자 상담실: 가상 주식 4종목(가격이 10분마다 바뀜, 모두 같은 가격 — 12-04 1시간 → 10분) · 적금(하루 0.1% 이자)
 // 저장: Supabase 'wallets' 표 (없으면 이 브라우저에만)
 import { supa } from './net.js';
 
@@ -31,19 +31,20 @@ const series = new Map(); // code → [시간별 가격]
 let SP = null;
 function priceAt(st, h) {
   const sa = SP?.prices?.[st.code];
-  if (sa?.length) return sa[Math.max(0, Math.min(sa.length - 1, sa.length - 1 - (SP.h - h)))];
+  if (sa?.length) { const hh = SP.step ? h : Math.floor(h / 6); /* SQL(stock10m) 실행 전 서버는 아직 1시간 칸 */ return sa[Math.max(0, Math.min(sa.length - 1, sa.length - 1 - (SP.h - hh)))]; }
   let arr = series.get(st.code);
   if (!arr) { arr = [st.base]; series.set(st.code, arr); }
   const salt = st.code.charCodeAt(0) * 7919 + st.code.charCodeAt(2) * 131;
   while (arr.length <= h) {
     const p = arr[arr.length - 1], i = arr.length;
-    const v = i >= BIG_FROM && st.vol2 ? st.vol2 : st.vol;
+    const v = (i >= BIG_FROM * 6 && st.vol2 ? st.vol2 : st.vol) / 2.45; /* 서버 없는 데모: 10분 칸 */
     const r = (rnd(i * 2654435761 + salt) * 2 - 1) * v + 0.12 * v * Math.log(st.base / p) + 0.0001; // 기준가 쪽으로 살짝 돌아옴
     arr.push(Math.max(st.base * 0.2, p * (1 + r)));
   }
   return arr[Math.max(0, h)];
 }
-const hourNow = () => Math.max(0, Math.floor(Date.now() / 3600000 - EPOCH));
+const TICK = 600000; /* 12-04: 한 칸 = 10분 (서버 docs/stock10m.sql과 같음) */
+const hourNow = () => Math.max(0, Math.floor((Date.now() - EPOCH * 3600000) / TICK));
 export const price = (st, h = hourNow()) => Math.round(priceAt(st, h) / 10) * 10;
 
 const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
@@ -202,7 +203,7 @@ export function createMoney(api) {
   });
   setInterval(() => {
     const t = Date.now(), gap = (t - last) / 1000; last = t;
-    if (server && w && t - lastPriceFetch > 30000 && (!SP || hourNow() > SP.h)) fetchPrices();
+    if (server && w && t - lastPriceFetch > 30000 && (!SP || (SP.step ? hourNow() : Math.floor(hourNow() / 6)) > SP.h)) fetchPrices();
     if (!w || !api.atWork()) return;
     if ((api.rate?.() ?? 1) < 2) allWork = false; // 지난 서버 기록 뒤로 계속 '일하기'(2배 시간)였는지
     if (server) { if (t - lastTickCall > 55000) { lastTickCall = t; serverTick(allWork); allWork = true; } } // 일급은 서버 시계로 (화면은 아래에서 미리 더해 보여 줌)
@@ -251,12 +252,12 @@ export function createMoney(api) {
 
   // ---------- 투자 ----------
   function spark(st) {
-    const h = hourNow(), pts = []; for (let i = 47; i >= 0; i--) pts.push(priceAt(st, h - i));
+    const h = hourNow(), pts = []; for (let i = 143; i >= 0; i--) pts.push(priceAt(st, h - i)); /* 지난 24시간 (10분 칸 144개) */
     const lo = Math.min(...pts), hi = Math.max(...pts), W = 90, H = 28;
-    const d = pts.map((p, i) => `${(i / 47) * W},${H - ((p - lo) / (hi - lo || 1)) * H}`).join(' ');
-    return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><polyline points="${d}" fill="none" stroke="${pts[47] >= pts[0] ? '#ff6b6b' : '#4f8cff'}" stroke-width="1.6"/></svg>`;
+    const d = pts.map((p, i) => `${(i / 143) * W},${H - ((p - lo) / (hi - lo || 1)) * H}`).join(' ');
+    return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><polyline points="${d}" fill="none" stroke="${pts[143] >= pts[0] ? '#ff6b6b' : '#4f8cff'}" stroke-width="1.6"/></svg>`;
   }
-  const chg = (st) => { const h = hourNow(), a = price(st, h - 24), b = price(st, h); return (b - a) / a * 100; };
+  const chg = (st) => { const h = hourNow(), a = price(st, h - 144), b = price(st, h); return (b - a) / a * 100; }; /* 24시간 전과 비교 */
   function renderInvest() {
     if (!w) return;
     document.querySelectorAll('#invTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
@@ -268,7 +269,7 @@ export function createMoney(api) {
         return `<li><div class="inv-top"><i style="background:${st.color}"></i><b>${st.name}</b>${spark(st)}<span class="inv-p">${won(p)}<small class="${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '▲' : '▼'} ${Math.abs(c).toFixed(1)}%</small></span></div>
           <div class="inv-row"><small>${h.q ? `${h.q}주 보유 · 평균 ${won(h.c)} · <span class="${pl >= 0 ? 'up' : 'down'}">${pl >= 0 ? '+' : ''}${won(pl)}</span>` : '보유 없음'}</small>
           <span class="inv-act"><input type="number" min="1" value="1" inputmode="numeric" data-q="${st.code}"><button data-buy="${st.code}">사기</button><button data-sell="${st.code}" ${h.q ? '' : 'disabled'}>팔기</button></span></div></li>`;
-      }).join('') + `<p class="sub">가격은 1시간마다 바뀌어요(▲빨강 오름 · ▼파랑 내림, 24시간 전과 비교). 가상 회사라 실제 주식과는 관계없어요.</p>`;
+      }).join('') + `<p class="sub">가격은 <b>10분마다</b> 바뀌어요(▲빨강 오름 · ▼파랑 내림, 24시간 전과 비교). 가상 회사라 실제 주식과는 관계없어요.</p>`;
       $('invBody').querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => trade(b.dataset.buy, +1)));
       $('invBody').querySelectorAll('[data-sell]').forEach((b) => (b.onclick = () => trade(b.dataset.sell, -1)));
     } else {
@@ -314,7 +315,7 @@ export function createMoney(api) {
     ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#e8d3a0'; ctx.font = '700 46px "Pretendard","Noto Sans KR",sans-serif'; ctx.fillText('오늘의 시세', 40, 70);
     const d = new Date(); ctx.fillStyle = '#7d8aa3'; ctx.font = '400 26px "Pretendard","Noto Sans KR",sans-serif';
-    ctx.fillText(`${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:00 기준 · 1시간마다 바뀜`, 330, 68);
+    ctx.fillText(`${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(Math.floor(d.getMinutes() / 10) * 10).padStart(2, '0')} 기준 · 10분마다 바뀜`, 330, 68);
     STOCKS.forEach((st, i) => {
       const y = 140 + i * 105, p = price(st), c = chg(st), up = c >= 0;
       ctx.fillStyle = st.color; ctx.fillRect(40, y - 34, 12, 48);
@@ -322,10 +323,10 @@ export function createMoney(api) {
       ctx.textAlign = 'right'; ctx.fillText(p.toLocaleString('ko-KR'), 760, y + 4);
       ctx.fillStyle = up ? '#ff6b6b' : '#5b8cff'; ctx.fillText(`${up ? '▲' : '▼'} ${Math.abs(c).toFixed(1)}%`, 980, y + 4); ctx.textAlign = 'left';
       // 작은 그래프
-      const h = hourNow(), pts = []; for (let k = 23; k >= 0; k--) pts.push(priceAt(st, h - k));
+      const h = hourNow(), pts = []; for (let k = 35; k >= 0; k--) pts.push(priceAt(st, h - k)); /* 지난 6시간 */
       const lo = Math.min(...pts), hi = Math.max(...pts);
       ctx.strokeStyle = up ? 'rgba(255,107,107,.7)' : 'rgba(91,140,255,.7)'; ctx.lineWidth = 3; ctx.beginPath();
-      pts.forEach((v, k) => { const x = 330 + k * 9, yy = y + 6 - ((v - lo) / (hi - lo || 1)) * 40; k ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); }); ctx.stroke();
+      pts.forEach((v, k) => { const x = 330 + k * 6, yy = y + 6 - ((v - lo) / (hi - lo || 1)) * 40; k ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); }); ctx.stroke();
     });
     B.texture.needsUpdate = true;
   }
