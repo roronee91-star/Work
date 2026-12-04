@@ -409,3 +409,4 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 ## 📈 주가 10분마다 (12-04, 직원 요청)
 - 서버 **docs/stock10m.sql**: `_hour()`를 10분 칸 번호로 바꿈(이름 유지, 주식 함수만 씀). `_ensure_prices` 한 칸 변동 = 예전 1시간 폭 ÷ 2.45, 처음 바뀔 때는 지난 144칸을 만들되 지금 가격 = 예전 마지막 가격(보유 주식 값 안 튐). `stock_prices_now`는 145칸 + `step: 600`.
 - money.js: `TICK = 600000`, hourNow = 10분 칸. 그래프 24시간(144칸), 등락은 144칸 전과 비교, 3층 전광판은 6시간(36칸) · 'HH:M0 기준 · 10분마다'. SQL 실행 전 서버(step 없음)면 칸을 6으로 나눠 1시간 칸으로 읽음 → 배포 순서 상관없음.
+- 12-04 담이(처음 '담2'로 들음) 70만 원 사라짐 제보 → 지갑 현금 +700,000 (stocks.__refund1204 표시로 한 번만). ⚠️ Supabase SQL Editor가 `insert into wallet_ledger`를 보면 'RLS 경고' 창을 띄우고, 'Run and enable RLS'를 누르면 SQL 끝에 괄호를 붙여 문법 오류가 남 → 돈 넣기 SQL은 insert 없이 update 한 줄로 줄 것(stocks에 표시 키).
