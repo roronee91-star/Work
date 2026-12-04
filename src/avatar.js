@@ -1010,7 +1010,7 @@ export function makeAcc(id) {
     }
     // ----- ⚔️ 무기 (12-04): 평소엔 등에 비스듬히 멤 (결투 때는 attachAcc가 손에 따로 듦) -----
     case 'longsword': case 'energysword': case 'vaxe': case 'trident': case 'elfbow': case 'wizstaff': case 'squeaky': case 'baguette': {
-      const w = weaponModel(id, true); w.position.set(-0.13, 0.86, -0.27); w.rotation.set(0.1, 0, 0.62); w.scale.setScalar(0.92); g.add(w); /* 오른쪽 어깨 위로 손잡이, 왼쪽 엉덩이 쪽으로 비스듬히 (12-04 "위치가 애매") */
+      const w = weaponModel(id, true); w.position.set(-0.33, 0.9, -0.3); w.rotation.set(0.1, 0, 0.55); w.scale.setScalar(0.9); g.add(w); /* 12-04 등에 X자 대각선: 손잡이는 오른쪽 어깨 위(머리 옆으로 보임), 날은 왼쪽 허리로 */
       g.userData.weapon = true;
       break;
     }
@@ -1240,7 +1240,7 @@ export class Avatar {
     this.attachAcc();
   }
   setSword(on) { this.swordOn = on; this.syncWeapon(); }
-  syncWeapon() { const on = !!this.swordOn, w = !!this.weaponHand; if (this.sword) this.sword.visible = on && !w; if (this.weaponBack) this.weaponBack.visible = false; }
+  syncWeapon() { const on = !!this.swordOn, w = !!this.weaponHand; if (this.sword) this.sword.visible = on && !w; if (this.weaponBack) this.weaponBack.visible = !on; }
   // 결투에서 지면 뒤로 쓰러짐
   knockout(on) { this.ko = on; this.koStart = null; if (!on) { this.body.rotation.x = 0; this.body.position.z = 0; } }
   applyKO(now) {
@@ -1285,7 +1285,7 @@ export class Avatar {
         /* 12-04 '위치가 애매' → 평소에도 오른손에 들고 어깨에 걸침(날이 위 · 뒤로), 결투 땐 앞으로 휘두름. 등에 멘 것은 안 씀 */
         const hand = new THREE.Group(); hand.position.set(0.02, -0.27, 0.02); const wm = weaponModel(id); wm.position.y = 0.27; hand.add(wm);
         this.armR.add(hand); this.accExtra.push(hand);
-        this.weaponBack = a; this.weaponHand = hand; a.visible = false;
+        this.weaponBack = a; this.weaponHand = hand; a.visible = !this.swordOn;
       }
       this.accGroup.add(a);
       const sl = a.userData.sleeve;
@@ -1438,10 +1438,9 @@ export class Avatar {
         if (a.userData.tail) { a.userData.tail.rotation.y = Math.sin(this.accT * 3) * 0.45; a.userData.tail.rotation.x = Math.sin(this.accT * 1.7) * 0.08; }
       }
     }
-    if (this.weaponHand) { /* ⚔️ 결투: 앞으로 / 평소: 어깨에 걸침 / 앉으면 숨김 */
-      const duel = !!this.swordOn, wh = this.weaponHand;
-      wh.visible = duel || !this.sitting;
-      if (duel) wh.rotation.set(0, 0, 0); else wh.rotation.set(Math.PI + 0.22, 0, 0.32); /* 날이 위로 · 바깥 · 살짝 앞으로 (앞에서도 보이게) */
+    if (this.weaponHand) { /* ⚔️ 평소엔 등에 멤 · 결투 땐 손에 들고 앞으로 */
+      const duel = !!this.swordOn; this.weaponHand.visible = duel; this.weaponHand.rotation.set(0, 0, 0);
+      if (this.weaponBack) this.weaponBack.visible = !duel;
     }
     if (this.sitting) {
       // 앉은 자세: 다리는 앞으로, 손은 무릎 위
