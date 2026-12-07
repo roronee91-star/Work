@@ -612,5 +612,5 @@ dl.wal small { color: var(--muted); font-size: 11px; margin-left: 4px; }
 #raceItem.show { animation: raceItemPop .45s cubic-bezier(.2,1.6,.4,1) both; }
 @keyframes raceItemPop { 0% { transform: translateX(-50%) scale(.3); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
 #raceSpeed.fast { filter: hue-rotate(160deg) saturate(2.2); animation-duration: .14s; }
-#raceSpeed.star { filter: none; background: repeating-conic-gradient(from 0deg at 50% 55%, rgba(255,80,80,.35) 0deg 4deg, rgba(255,220,60,.35) 4deg 8deg, rgba(80,220,120,.35) 8deg 12deg, rgba(80,160,255,.35) 12deg 16deg, rgba(200,100,255,.35) 16deg 20deg); }
+#raceSpeed.star { filter: none; background: repeating-conic-gradient(from 0deg at 50% 55%, rgba(255,80,80,.16) 0deg 4deg, rgba(255,220,60,.16) 4deg 8deg, rgba(80,220,120,.16) 8deg 12deg, rgba(80,160,255,.16) 12deg 16deg, rgba(200,100,255,.16) 16deg 20deg); }
 @media (max-width: 600px) { #raceItem i { font-size: 34px; } #raceItem b { font-size: 17px; } }
