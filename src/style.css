@@ -604,3 +604,13 @@ dl.wal small { color: var(--muted); font-size: 11px; margin-left: 4px; }
 .bd-note p { margin: 0 0 8px; white-space: pre-wrap; word-break: break-word; font-size: 15px; line-height: 1.5; color: #333; }
 .bd-note small { align-self: flex-end; font-weight: 700; color: #7a5a3a; }
 .bd-empty { text-align: center; color: #8a7a68; padding: 30px 0; }
+
+/* 🎁 레이스 아이템 (12-07) */
+#raceItem { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); z-index: 8; pointer-events: none; display: flex; align-items: center; gap: 12px; padding: 10px 22px; border-radius: 999px; background: rgba(20,20,28,.82); border: 2px solid #ffd23f; color: #fff; white-space: nowrap; box-shadow: 0 8px 28px rgba(0,0,0,.45); }
+#raceItem i { font-style: normal; font-size: 44px; line-height: 1; }
+#raceItem b { font-size: 22px; font-weight: 900; }
+#raceItem.show { animation: raceItemPop .45s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes raceItemPop { 0% { transform: translateX(-50%) scale(.3); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
+#raceSpeed.fast { filter: hue-rotate(160deg) saturate(2.2); animation-duration: .14s; }
+#raceSpeed.star { filter: none; background: repeating-conic-gradient(from 0deg at 50% 55%, rgba(255,80,80,.35) 0deg 4deg, rgba(255,220,60,.35) 4deg 8deg, rgba(80,220,120,.35) 8deg 12deg, rgba(80,160,255,.35) 12deg 16deg, rgba(200,100,255,.35) 16deg 20deg); }
+@media (max-width: 600px) { #raceItem i { font-size: 34px; } #raceItem b { font-size: 17px; } }
