@@ -416,3 +416,4 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 
 ## ⛄ 눈싸움장 끔 (12-08, 사용자: '사람들이 잘 안 해서 없애줘')
 - config `snowfight: false` → 눈밭 · 울타리 · 부딪힘 안 만듦, zone 'snow' 없음, snowFight.active false(던지기 안 됨), 로비 뒷문 간판 '🌳 정원 ↑'. 코드는 남김(true로 다시 켬). 서버 상금 함수는 그대로(안 불림).
+- ✅ 12-08 사용자가 stock10m.sql 실행 완료 → 주가 10분마다.
