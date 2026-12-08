@@ -35,4 +35,4 @@ begin
   return jsonb_build_object('h', cur, 'step', 600, 'prices', (select jsonb_object_agg(code, arr) from (select code, jsonb_agg(price order by h) arr from stock_prices where h > cur - 145 and h <= cur group by code) x));
 end $$;
 notify pgrst, 'reload schema';
-select code, round(price) as 지금가격 from stock_prices where h = _hour() order by code;
+select key as 종목, round((value ->> -1)::numeric) as 지금가격 from jsonb_each(stock_prices_now() -> 'prices') order by key;
