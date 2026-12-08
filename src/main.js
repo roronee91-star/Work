@@ -373,8 +373,9 @@ function leaveHome() {
 }
 $('btnHome').onclick = () => (player.floor >= BLDG_N ? leaveHome() : goHome());
 // ⛄ 눈싸움장 (사옥 뒤쪽 정원)
-const snowField = createSnowField(bld.floors[0].colliders);
-scene.add(snowField.group);
+const SNOWFIGHT_ON = CONFIG.snowfight !== false; /* 12-08 눈싸움장 끔 (config.js) */
+const snowField = createSnowField(SNOWFIGHT_ON ? bld.floors[0].colliders : []);
+if (SNOWFIGHT_ON) scene.add(snowField.group);
 // ⛄ 눈사람 마당 (눈싸움장 서쪽): 굴리기 · 쌓기 · 얼굴 그리기 · 부수기(만든 사람만)
 const snowYard = createSnowYard(SNOWMAN_ON ? bld.floors[0].colliders : []);
 if (SNOWMAN_ON) scene.add(snowYard.group);
@@ -390,7 +391,7 @@ $('btnRoll').addEventListener('pointerdown', (e) => { e.preventDefault(); docume
 const snowFight = createSnowFight({
   scene, field: snowField, me, peers, $, isTouch,
   player: () => player, avatar: () => myAvatar, now: () => now, camYaw: () => cam.yaw,
-  active: () => !!myAvatar && mode === 'office', busy: () => busy() || player.sit,
+  active: () => SNOWFIGHT_ON && !!myAvatar && mode === 'office', busy: () => busy() || player.sit,
   send: (e) => net?.sendEvent(e), sendNow: () => sendState(true), earn: (n) => money.reward('snow', n),
   toast: (t) => toast(t, null), sys: (t) => sysMessage(t),
   thump: () => playThump(0.5), whoosh: () => playBeep(520, 0.05), ding: () => playBeep(1180, 0.1),

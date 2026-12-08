@@ -41,7 +41,7 @@ export function zoneAt(f, x, z) {
   if (ESTATE && f === 0 && ((x > 72 && x < 168 && z > -48 && z < 48) || (x > 30 && x < 72.5 && z > 15.4 && z < 18.6))) return 'village'; // 🏘 마을 · 건널목 (estate.js VILLAGE · WALK)
   if (f === 4 && x > 6.45 && x < 9.8 && z > 0.65 && z < 5.25) return 'party'; // 🪩 옥상 파티 무대 (party.js PARTY)
   if (f === 0 && (Math.abs(x) > LOT + 1 || Math.abs(z) > LOT + 1)) return 'race'; // 회사 밖 도로 (레이스 중)
-  if (f === 0 && x > SNOW.x0 && x < SNOW.x1 && z > SNOW.z0 && z < SNOW.z1) return 'snow';
+  if (CONFIG.snowfight !== false && f === 0 && x > SNOW.x0 && x < SNOW.x1 && z > SNOW.z0 && z < SNOW.z1) return 'snow';
   if (SNOWMAN && f === 0 && Math.hypot(x, z - 17) < 5.9) return 'yard'; /* ⛄ 눈사람 마당 = 광장 가운데 (snowman.js YARD, 11-29 옮김) */
   if (f === 0 && x > 17.5 && x < 25.5 && z > -8 && z < 0) return 'shop'; /* 👜 부티크 안 (shop.js SHOP) */
   if (ESTATE && f === 0 && x > 17.5 && x < 25.5 && z > -21 && z < -12) return 'furn'; /* 🛋 가구점 안 (furniture.js FURN_SHOP) */
@@ -745,7 +745,7 @@ export function createBuilding() {
     col(-HX, HZ - 0.1, -1.1, HZ + 0.1, true); col(1.1, HZ - 0.1, HX, HZ + 0.1, true);
     col(-HX, -HZ - 0.1, NORTH_DOOR[0] - 0.05, -HZ + 0.1, true); col(NORTH_DOOR[1] + 0.05, -HZ - 0.1, HX, -HZ + 0.1, true); // 뒷문만 열림
     k.box(2.4, 0.02, 1.4, 0, 0.03, -HZ + 0.8, M.carpetWarm); // 뒷문 매트
-    panel(group, signTex('⛄ 눈싸움장  ↑', '', { w: 512, h: 112, bg: '#13233a', fg: '#eaf4ff', size: 54 }), 1.3, 0.28, 0, 2.95, -HZ + 0.08, 0);
+    panel(group, signTex(CONFIG.snowfight !== false ? '⛄ 눈싸움장  ↑' : '🌳 정원  ↑', '', { w: 512, h: 112, bg: '#13233a', fg: '#eaf4ff', size: 54 }), 1.3, 0.28, 0, 2.95, -HZ + 0.08, 0);
     col(-HX - 0.1, -HZ, -HX + 0.1, HZ, true);
     col(HX - 0.1, -HZ, HX + 0.1, EAST_DOOR[0] + 0.05, true); col(HX - 0.1, EAST_DOOR[1] - 0.05, HX + 0.1, HZ, true); // 동쪽 옆문만 열림
     k.box(1.4, 0.02, 1.4, HX - 0.8, 0.03, (EAST_DOOR[0] + EAST_DOOR[1]) / 2, M.carpetWarm); // 옆문 매트
