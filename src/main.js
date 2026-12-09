@@ -425,7 +425,7 @@ $('btnDance').addEventListener('pointerdown', (e) => { e.preventDefault(); docum
 $('btnKick').addEventListener('pointerdown', (e) => { e.preventDefault(); document.activeElement?.blur?.(); toggleKick(); });
 $('btnSnow').addEventListener('pointerdown', (e) => { e.preventDefault(); document.activeElement?.blur?.(); snowFight.throw(); });
 const atShop = () => mode === 'office' && player.floor === 0 && shop.inside(player.x, player.z);
-const shopUI = createShopUI({ $, money, openModal: (id) => openModal(id), sys: (t) => sysMessage(t), beep: () => playBeep(880, 0.15), atShop, changed: () => applyWear(), openXmas: () => advent.open() });
+const shopUI = createShopUI({ $, money, me: () => me, openModal: (id) => openModal(id), sys: (t) => sysMessage(t), beep: () => playBeep(880, 0.15), atShop, changed: () => applyWear(), openXmas: () => advent.open() });
 // 🎄 크리스마스 출석 (들어올 때 하루 한 번 도장 → 한정판 선물)
 const advent = createXmas({ $, money, me, openModal: (id) => openModal(id), sys: (t) => sysMessage(t), beep: () => { playBeep(988, 0.12); setTimeout(() => playBeep(1319, 0.18), 130); }, changed: () => applyWear() });
 function adventCheckIn() { if (!$('newsModal').hidden) { setTimeout(adventCheckIn, 500); return; } advent.checkIn().then((s) => { if (s) advent.open(); }); }

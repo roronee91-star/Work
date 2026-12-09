@@ -22,10 +22,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="src/style.css?v=1209040029">
+  <link rel="stylesheet" href="src/style.css?v=1209040957">
   <script src="vendor/supabase/supabase.js"></script>
   <script type="importmap">
-    {"imports": {"three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/", "./src/advent.js": "./src/advent.js?v=1209040029", "./src/audio.js": "./src/audio.js?v=1209040029", "./src/avatar.js": "./src/avatar.js?v=1209040029", "./src/birthday.js": "./src/birthday.js?v=1209040029", "./src/building.js": "./src/building.js?v=1209040029", "./src/config.js": "./src/config.js?v=1209040029", "./src/duel.js": "./src/duel.js?v=1209040029", "./src/estate.js": "./src/estate.js?v=1209040029", "./src/furniture.js": "./src/furniture.js?v=1209040029", "./src/garden.js": "./src/garden.js?v=1209040029", "./src/main.js": "./src/main.js?v=1209040029", "./src/money.js": "./src/money.js?v=1209040029", "./src/net.js": "./src/net.js?v=1209040029", "./src/news.js": "./src/news.js?v=1209040029", "./src/notices.js": "./src/notices.js?v=1209040029", "./src/party.js": "./src/party.js?v=1209040029", "./src/punch.js": "./src/punch.js?v=1209040029", "./src/punchboard.js": "./src/punchboard.js?v=1209040029", "./src/race.js": "./src/race.js?v=1209040029", "./src/requests.js": "./src/requests.js?v=1209040029", "./src/shaders.js": "./src/shaders.js?v=1209040029", "./src/shop.js": "./src/shop.js?v=1209040029", "./src/snow.js": "./src/snow.js?v=1209040029", "./src/snowman.js": "./src/snowman.js?v=1209040029", "./src/world.js": "./src/world.js?v=1209040029", "./src/xmas.js": "./src/xmas.js?v=1209040029"}}
+    {"imports": {"three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/", "./src/advent.js": "./src/advent.js?v=1209040957", "./src/audio.js": "./src/audio.js?v=1209040957", "./src/avatar.js": "./src/avatar.js?v=1209040957", "./src/birthday.js": "./src/birthday.js?v=1209040957", "./src/building.js": "./src/building.js?v=1209040957", "./src/config.js": "./src/config.js?v=1209040957", "./src/duel.js": "./src/duel.js?v=1209040957", "./src/estate.js": "./src/estate.js?v=1209040957", "./src/furniture.js": "./src/furniture.js?v=1209040957", "./src/garden.js": "./src/garden.js?v=1209040957", "./src/main.js": "./src/main.js?v=1209040957", "./src/money.js": "./src/money.js?v=1209040957", "./src/net.js": "./src/net.js?v=1209040957", "./src/news.js": "./src/news.js?v=1209040957", "./src/notices.js": "./src/notices.js?v=1209040957", "./src/party.js": "./src/party.js?v=1209040957", "./src/punch.js": "./src/punch.js?v=1209040957", "./src/punchboard.js": "./src/punchboard.js?v=1209040957", "./src/race.js": "./src/race.js?v=1209040957", "./src/requests.js": "./src/requests.js?v=1209040957", "./src/shaders.js": "./src/shaders.js?v=1209040957", "./src/shop.js": "./src/shop.js?v=1209040957", "./src/snow.js": "./src/snow.js?v=1209040957", "./src/snowman.js": "./src/snowman.js?v=1209040957", "./src/world.js": "./src/world.js?v=1209040957", "./src/xmas.js": "./src/xmas.js?v=1209040957"}}
   </script>
 </head>
 <body>
@@ -241,6 +241,7 @@
       <p id="shopCash" class="inv-cash"></p>
       <div id="shopTabs" class="req-tabs"><button type="button" data-t="buy">🛍️ 상품</button><button type="button" data-t="mine">👜 내 아이템</button></div>
       <div id="shopCats" class="chips shop-cats"></div>
+      <div id="shopTry" class="shop-try" hidden><canvas id="shopTryCv" width="240" height="300"></canvas><div><b id="shopTryName"></b><small>👀 미리 입어 보는 중 · 사기 전엔 나만 보여요</small><div class="shop-try-btns"><button type="button" id="shopTryBuy" class="primary"></button><button type="button" id="shopTryOff">✕ 그만 입어 보기</button></div></div></div>
       <ul id="shopGrid"></ul>
       <p class="sub" id="shopNote"></p>
     </div>

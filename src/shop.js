@@ -237,6 +237,33 @@ export function createShop(colliders) {
 export function createShopUI(api) {
   const { $, money } = api;
   let tab = 'buy', cat = 'all';
+  // 👀 미리 입어 보기: 내 캐릭터(지금 입은 것 + 고른 아이템)를 작은 화면에 빙글빙글 (사기 전엔 나만 봄)
+  const tr = { id: null, extra: {}, r: null, sc: null, cam: null, av: null, raf: 0, t: 0 };
+  function tryOn(id) {
+    const it = ITEMS.find((x) => x.id === id); if (!it) return;
+    tr.id = id;
+    if (!tr.r) {
+      const cv = $('shopTryCv');
+      tr.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); tr.r.setPixelRatio(Math.min(devicePixelRatio, 2)); tr.r.setSize(120, 150, false); tr.r.toneMapping = THREE.ACESFilmicToneMapping;
+      tr.sc = new THREE.Scene(); tr.sc.add(new THREE.HemisphereLight(0xdfe6ff, 0x3a3028, 2.2)); const k = new THREE.DirectionalLight(0xffffff, 2); k.position.set(2, 3, 4); tr.sc.add(k);
+      tr.cam = new THREE.PerspectiveCamera(30, 0.8, 0.1, 20); tr.cam.position.set(0, 0.7, 3.2); tr.cam.lookAt(0, 0.5, 0);
+    }
+    tr.extra[it.slot] = id; /* 여러 개를 겹쳐 입어 볼 수 있게 */
+    const me = api.me(), w = { ...money.wear(), ...tr.extra }; delete w.ride;
+    if (tr.av) tr.sc.remove(tr.av.root);
+    tr.av = new Avatar('', me.color, me.gender, me.look); tr.av.label.visible = false; tr.av.setAcc(Object.values(w).filter(Boolean));
+    if (it.slot === 'weapon') { tr.av.setBoxing(true); tr.av.setSword(true); }
+    tr.sc.add(tr.av.root);
+    $('shopTryName').textContent = `${it.icon} ${it.name}`;
+    const has = money.items().includes(id);
+    $('shopTryBuy').hidden = has || !!it.limited; $('shopTryBuy').innerHTML = `🛍️ ${it.orig ? `<s>${won(it.orig)}</s> ` : ''}${won(it.price)}에 사기`;
+    $('shopTry').hidden = false;
+    document.querySelectorAll('#shopGrid li').forEach((li) => li.classList.toggle('trying', li.dataset.id === id));
+    if (!tr.raf) { let last = performance.now(); const loop = (n) => { if ($('shopModal').hidden || $('shopTry').hidden) { tr.raf = 0; return; } const dt = Math.min(0.05, (n - last) / 1000); last = n; tr.t += dt; tr.av.root.rotation.y = Math.sin(tr.t * 0.7) * 1.3; tr.av.animate(dt, 0, tr.t); tr.r.render(tr.sc, tr.cam); tr.raf = requestAnimationFrame(loop); }; tr.raf = requestAnimationFrame(loop); }
+  }
+  function tryOff() { tr.id = null; tr.extra = {}; $('shopTry').hidden = true; document.querySelectorAll('#shopGrid li.trying').forEach((li) => li.classList.remove('trying')); }
+  $('shopTryOff').onclick = tryOff;
+  $('shopTryBuy').onclick = () => { if (tr.id) buy(tr.id); };
   function render() {
     const owned = money.items(), wear = money.wear();
     document.querySelectorAll('#shopTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
@@ -247,9 +274,11 @@ export function createShopUI(api) {
     $('shopGrid').innerHTML = list.length ? list.map((it) => {
       const has = owned.includes(it.id), on = wear[it.slot] === it.id;
       const btn = !has && it.limited ? `<button data-xmas class="limited">🔒 ${it.limited}</button>` : !has ? `<button data-buy="${it.id}" ${money.cash() < it.price ? 'class="poor"' : ''}>${it.orig ? `<s>${won(it.orig)}</s> ` : ''}${won(it.price)}</button>` : `<button data-wear="${it.id}" class="${on ? 'on' : ''}">${it.slot === 'ride' ? (on ? '✔ 타는 중 (내리기)' : '🛴 타기') : on ? '✔ 착용 중 (벗기)' : '착용하기'}</button>`;
-      return `<li class="${on ? 'worn' : ''}"><i>${it.icon}</i><b>${it.name}</b><small>${ACC_SLOTS[it.slot]}${it.limited ? ' · 판매 안 함' : ''}${has ? ' · 보유' : ''}</small>${btn}</li>`;
+      const tryBtn = it.slot !== 'ride' && !on ? `<button type="button" data-try="${it.id}" class="try">👀 입어보기</button>` : '';
+      return `<li data-id="${it.id}" class="${on ? 'worn' : ''}${tr.id === it.id ? ' trying' : ''}"><i>${it.icon}</i><b>${it.name}</b><small>${ACC_SLOTS[it.slot]}${it.limited ? ' · 판매 안 함' : ''}${has ? ' · 보유' : ''}</small><span>${tryBtn}${btn}</span></li>`;
     }).join('') : '<p class="sub">아직 산 아이템이 없어요. 부티크에서 골라 보세요!</p>';
     $('shopGrid').querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => buy(b.dataset.buy)));
+    $('shopGrid').querySelectorAll('[data-try]').forEach((b) => (b.onclick = () => tryOn(b.dataset.try)));
     $('shopGrid').querySelectorAll('[data-xmas]').forEach((b) => (b.onclick = () => api.openXmas()));
     $('shopGrid').querySelectorAll('[data-wear]').forEach((b) => (b.onclick = () => toggle(b.dataset.wear)));
     $('shopNote').textContent = api.atShop() ? '같은 부위(얼굴 · 머리 · 머리 위 · 등 · 옷 · 목 · 가방 · 신발 · 탈것)는 하나씩 착용할 수 있어요. 킥보드는 🛴 버튼(컴퓨터는 R 키)으로 타고 내려요.' : '사는 건 부티크 안에서만 할 수 있어요. 산 아이템은 어디서든 착용할 수 있어요.';
@@ -261,7 +290,7 @@ export function createShopUI(api) {
     if (money.cash() < it.price) { alert(`현금이 ${won(it.price - money.cash())} 모자라요. 조금 더 일하면 살 수 있어요! 일급은 일하는 대로 바로 들어와요 💸`); return; }
     if (!confirm(`${it.icon} ${it.name}을(를) ${won(it.price)}에 살까요?`)) return;
     if (!money.buy(it.id)) return;
-    money.setWear(it.slot, it.id); api.changed();
+    money.setWear(it.slot, it.id); api.changed(); if (tr.id === id) tryOff();
     api.sys(it.slot === 'ride' ? `🛴 ${it.name}을(를) 샀어요! 바로 올라탔어요. 🛴 버튼(컴퓨터는 R 키)으로 타고 내려요. 건물 안에서도 탈 수 있어요!` : `🛍️ ${it.name}을(를) 샀어요! 바로 착용했어요 ✨`); api.beep();
     render();
   }
@@ -270,5 +299,5 @@ export function createShopUI(api) {
     money.setWear(it.slot, money.wear()[it.slot] === id ? null : id); api.changed(); render();
   }
   document.querySelectorAll('#shopTabs button').forEach((b) => (b.onclick = () => { tab = b.dataset.t; render(); }));
-  return { open(t = api.atShop() ? 'buy' : 'mine') { tab = t; render(); api.openModal('shopModal'); }, render };
+  return { open(t = api.atShop() ? 'buy' : 'mine') { tab = t; tryOff(); render(); api.openModal('shopModal'); }, render, tryOn };
 }

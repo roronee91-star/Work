@@ -617,3 +617,15 @@ dl.wal small { color: var(--muted); font-size: 11px; margin-left: 4px; }
 
 /* 🏷️ 세일 가격 */
 #shopGrid button s { opacity: .55; font-weight: 400; margin-right: 2px; }
+
+/* 👀 부티크 미리 입어 보기 (12-09) */
+.shop-try { display: flex; gap: 14px; align-items: center; margin: 8px 0 10px; padding: 10px 12px; border-radius: 14px; background: linear-gradient(135deg, rgba(255,220,240,.12), rgba(200,220,255,.12)); border: 1px solid rgba(255,255,255,.18); }
+.shop-try canvas { width: 120px; height: 150px; flex: none; border-radius: 10px; background: radial-gradient(circle at 50% 40%, rgba(255,255,255,.16), rgba(255,255,255,0) 70%); }
+.shop-try b { display: block; font-size: 16px; margin-bottom: 4px; }
+.shop-try small { display: block; opacity: .75; margin-bottom: 10px; }
+.shop-try-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.shop-try-btns button { padding: 8px 12px; border-radius: 10px; }
+#shopTryOff { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.3); }
+#shopGrid button.try { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); margin-right: 4px; }
+#shopGrid li.trying { outline: 2px solid #ff9ec7; }
+#shopGrid li > span { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
