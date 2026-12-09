@@ -73,6 +73,17 @@ export const ITEMS = [
   { id: 'gvblazer', name: '지방사 블랙 롱 블레이저', icon: '🖤', slot: 'body', price: 820000, cat: 'wear', lux: 1, men: 2 },
   { id: 'bbcape', name: '베르베르 베이지 체크 케이프', icon: '🧥', slot: 'body', price: 760000, cat: 'wear', lux: 1 },
   { id: 'vsshirt', name: '사체 바로크 실크 셔츠', icon: '✨', slot: 'body', price: 690000, cat: 'wear', lux: 1, men: 2 },
+  // 👑 공주 · 왕자 컬렉션 (12-09)
+  { id: 'pgown', name: '핑크 프린세스 볼 드레스', icon: '👸', slot: 'body', price: 650000, cat: 'royal' },
+  { id: 'pgownlav', name: '라벤더 별빛 드레스', icon: '💜', slot: 'body', price: 650000, cat: 'royal' },
+  { id: 'ptiara', name: '진주 공주 티아라', icon: '👑', slot: 'head', price: 350000, cat: 'royal' },
+  { id: 'starwand', name: '공주의 별 요술봉', icon: '🪄', slot: 'weapon', price: 250000, cat: 'royal' },
+  { id: 'glassshoes', name: '유리 구두', icon: '👠', slot: 'feet', price: 300000, cat: 'royal' },
+  { id: 'psuit', name: '화이트 왕자 제복', icon: '🤴', slot: 'body', price: 600000, cat: 'royal', men: 2 },
+  { id: 'psuitnavy', name: '네이비 왕자 제복', icon: '🎖️', slot: 'body', price: 600000, cat: 'royal', men: 2 },
+  { id: 'pcrown', name: '왕자의 벨벳 왕관', icon: '👑', slot: 'head', price: 400000, cat: 'royal', men: 2 },
+  { id: 'royalsword', name: '왕실 의식용 검', icon: '⚜️', slot: 'weapon', price: 450000, cat: 'royal', men: 2 },
+  { id: 'royalcape', name: '왕실 벨벳 망토', icon: '🧣', slot: 'back', price: 500000, cat: 'royal' },
   // ✨ 액세서리 (12-04)
   { id: 'headphones', name: '민트 헤드폰', icon: '🎧', slot: 'head', price: 90000 },
   { id: 'checkscarf', name: '체크 머플러', icon: '🧣', slot: 'neck', price: 70000, cat: 'wear' },
@@ -87,7 +98,7 @@ for (const id of ['glasses', 'sunglasses', 'backpack', 'muffler', 'navysuit', 't
 // 🎄 크리스마스 출석 한정판: 팔지 않고 진열만(출석해야 받음) — advent.js
 for (const r of XMAS_REWARDS) ITEMS.push({ id: r.id, name: r.name, icon: r.icon, slot: r.slot, price: 0, cat: 'xmas', limited: r.xday ? '12/25 당일 출석' : `출석 ${r.n}일` });
 for (const it of ITEMS) it.cat ||= 'acc';
-const CATS = { all: '전체', lux: '💎 명품', men: '🕴 남성', xmas: '🎄 출석 한정', weapon: '⚔️ 무기', acc: '✨ 액세서리', bag: '👜 가방', wear: '👗 옷', ride: '🛴 탈것' };
+const CATS = { all: '전체', royal: '👑 공주 · 왕자', lux: '💎 명품', men: '🕴 남성', xmas: '🎄 출석 한정', weapon: '⚔️ 무기', acc: '✨ 액세서리', bag: '👜 가방', wear: '👗 옷', ride: '🛴 탈것' };
 export const SHOP = { x0: 17.5, x1: 25.5, z0: -8, z1: 0, door: [-5.1, -2.9], counter: { x: 23.1, z: -4 }, clerk: { x: 24.75, z: -4 } };
 const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
 

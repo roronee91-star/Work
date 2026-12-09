@@ -423,3 +423,6 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 - punch.js `PRIZE_FROM` → 전광판 머리띠에 '🏆 1등 20만 · 2등 3만 · 3등 1만 원', `claim()`을 들어온 뒤 5초에 부름 → 받으면 #punchFlash '+200,000원' + 채팅 안내. 업데이트 소식 '2026-12-09'.
 - 끝내려면 SQL에 끝 날짜 조건을 넣고 punch.js에서 prize 표시를 끔.
 - ✅ 12-09 사용자가 punch_prize.sql(1~3등 매일) 실행 완료.
+
+## 👑 공주 · 왕자 컬렉션 (12-09, 사용자 요청)
+- 10종 cat 'royal'(부티크 '👑 공주 · 왕자' 칸): pgown · pgownlav(body) · ptiara(head) · glassshoes(feet) · starwand(weapon) · psuit · psuitnavy(body) · pcrown(head) · royalsword(weapon) · royalcape(back). 특정 만화 캐릭터 따라 하지 않음. 모양은 avatar.js makeAcc / weaponModel. 서버 가격 **docs/royal.sql**(사용자 실행 필요).

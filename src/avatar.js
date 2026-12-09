@@ -440,6 +440,21 @@ const AM = {
   bbWhite: new THREE.MeshStandardMaterial({ color: 0xf0ece2, roughness: 0.8 }),
   vsBlack: new THREE.MeshStandardMaterial({ color: 0x0f0f12, roughness: 0.25, metalness: 0.1 }),
   vsGold: new THREE.MeshStandardMaterial({ color: 0xe0b440, roughness: 0.2, metalness: 0.9, emissive: 0x3a2800 }),
+  // 12-09 👑 공주 · 왕자 컬렉션
+  gownPink: new THREE.MeshStandardMaterial({ color: 0xffb3cf, roughness: 0.45, emissive: 0x2a0a14 }),
+  gownPinkL: new THREE.MeshStandardMaterial({ color: 0xffd6e6, roughness: 0.5 }),
+  gownLav: new THREE.MeshStandardMaterial({ color: 0xc7b3ff, roughness: 0.4, emissive: 0x140a2a }),
+  gownLavL: new THREE.MeshStandardMaterial({ color: 0xe6dcff, roughness: 0.5 }),
+  royGold: new THREE.MeshStandardMaterial({ color: 0xffcf4d, roughness: 0.25, metalness: 0.45, emissive: 0x4a3000 }),
+  pearl: new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.15, metalness: 0.1, emissive: 0x2a2620 }),
+  roseGem: new THREE.MeshStandardMaterial({ color: 0xff5f9e, roughness: 0.05, emissive: 0x80103a, emissiveIntensity: 0.9 }),
+  princeW: new THREE.MeshStandardMaterial({ color: 0xf7f5ef, roughness: 0.5 }),
+  princeN: new THREE.MeshStandardMaterial({ color: 0x1f2d5c, roughness: 0.5 }),
+  sashBlue: new THREE.MeshStandardMaterial({ color: 0x2f6fd8, roughness: 0.4 }),
+  sashRed: new THREE.MeshStandardMaterial({ color: 0xc8202e, roughness: 0.4 }),
+  royRed: new THREE.MeshStandardMaterial({ color: 0xa3122a, roughness: 0.55, side: THREE.DoubleSide }),
+  ermine: new THREE.MeshStandardMaterial({ color: 0xfbfaf6, roughness: 1 }),
+  glassShoe: new THREE.MeshStandardMaterial({ color: 0xbfeaff, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.88, emissive: 0x3a7090 }),
 };
 // 🛴 킥보드 (부티크에서 삼, 발밑에 붙음). 색: 기본 블랙 · 민트 · 크롬 골드
 export const KICKS = {
@@ -515,7 +530,7 @@ function wingShape(w, h, round) { // 날개 한쪽 (x+ 쪽으로 펼침)
   return new THREE.ShapeGeometry(sh, 16);
 }
 // ⚔️ 무기 (12-04): 손 기준 좌표 — 손 = (0, -0.27, 0), 날은 -y 쪽(팔을 내리면 아래). 결투 때는 오른손에, 평소엔 등에 멤
-export const WEAPONS = ['longsword', 'energysword', 'vaxe', 'trident', 'elfbow', 'wizstaff', 'squeaky', 'baguette'];
+export const WEAPONS = ['longsword', 'energysword', 'vaxe', 'trident', 'elfbow', 'wizstaff', 'squeaky', 'baguette', 'starwand', 'royalsword'];
 // 모양 판(옆에서 본 윤곽)을 두께 있게 + 모서리를 둥글게 깎음 — 칼날 · 도끼날 같은 납작한 무기 부품
 function plate(pts, depth, bevel = 0.008) {
   const sh = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y)));
@@ -627,6 +642,27 @@ export function weaponModel(id, onBack = false) {
       }
       add(starGeo(0.045, 0.02, 0.01), AM.hamYellow, 0, -0.62, 0.11);
       add(starGeo(0.045, 0.02, 0.01), AM.hamYellow, 0, -0.62, -0.11, 0, Math.PI, 0);
+      break;
+    }
+    case 'starwand': { // 🪄 공주의 별 요술봉: 분홍 막대 · 금별 · 진주 · 리본
+      shaft(-0.16, -0.55, 0.014, AM.gownPink, 10);
+      for (let i = 0; i < 5; i++) add(new THREE.TorusGeometry(0.016, 0.004, 6, 12), WM.gold, 0, -0.2 - i * 0.08, 0, Math.PI / 2 + 0.3, 0, 0);
+      add(starGeo(0.085, 0.038, 0.025), WM.gold, 0, -0.64, 0, Math.PI, 0, 0);
+      gem(new THREE.OctahedronGeometry(0.024, 0), AM.roseGem, 0, -0.64, 0.025);
+      gem(new THREE.SphereGeometry(0.11, 14, 10), WM.orbGlow, 0, -0.64, 0, 0.9);
+      for (const e of [-1, 1]) add(plate([[0, 0], [0.06, 0.03], [0.06, -0.03]], 0.004, 0.002), AM.gownPink, e * 0.02, -0.56, 0, 0, 0, e > 0 ? 0 : Math.PI);
+      gem(new THREE.SphereGeometry(0.018, 10, 8), AM.pearl, 0, -0.15, 0);
+      g.userData.glow = true;
+      break;
+    }
+    case 'royalsword': { // ⚜️ 왕실 의식용 검: 금 손잡이 · 푸른 보석 · 가는 은빛 칼날
+      add(plate([[-0.03, 0], [0.03, 0], [0.026, -0.52], [0, -0.6], [-0.026, -0.52]], 0.01, 0.008), WM.blade, 0, -0.33, 0);
+      add(new THREE.BoxGeometry(0.01, 0.44, 0.03), WM.edge, 0, -0.56, 0);
+      add(new THREE.TorusGeometry(0.06, 0.012, 8, 20, Math.PI), WM.gold, 0, -0.33, 0, 0, 0, Math.PI);   // 둥근 손 보호대
+      add(plate([[-0.13, 0], [0, 0.03], [0.13, 0], [0, -0.025]], 0.022, 0.008), WM.gold, 0, -0.33, 0);
+      for (const e of [-1, 1]) gem(new THREE.SphereGeometry(0.018, 10, 8), AM.sapphire, e * 0.13, -0.33, 0);
+      shaft(-0.18, -0.32, 0.018, AM.princeW); wraps(-0.19, -0.31, 0.02, WM.gold, 4);
+      gem(new THREE.OctahedronGeometry(0.03, 0), AM.sapphire, 0, -0.16, 0);
       break;
     }
     case 'baguette': { // 🥖 바게트 검: 큼직한 빵 · 칼집 무늬 · 밀가루 · 빵 손잡이 끝에 리본
@@ -1009,7 +1045,7 @@ export function makeAcc(id) {
       break;
     }
     // ----- ⚔️ 무기 (12-04): 평소엔 등에 비스듬히 멤 (결투 때는 attachAcc가 손에 따로 듦) -----
-    case 'longsword': case 'energysword': case 'vaxe': case 'trident': case 'elfbow': case 'wizstaff': case 'squeaky': case 'baguette': {
+    case 'longsword': case 'energysword': case 'vaxe': case 'trident': case 'elfbow': case 'wizstaff': case 'squeaky': case 'baguette': case 'starwand': case 'royalsword': {
       const w = weaponModel(id, true); w.position.set(-0.33, 0.9, -0.3); w.rotation.set(0.1, 0, 0.55); w.scale.setScalar(0.9); g.add(w); /* 12-04 등에 X자 대각선: 손잡이는 오른쪽 어깨 위(머리 옆으로 보임), 날은 왼쪽 허리로 */
       g.userData.weapon = true;
       break;
@@ -1173,6 +1209,75 @@ export function makeAcc(id) {
       g.userData.sleeve = { mat: AM.vsBlack, r: 0.056, cuff: AM.vsGold };
       break;
     }
+    // ----- 👑 공주 · 왕자 컬렉션 (12-09) -----
+    case 'pgown': case 'pgownlav': { // 공주 볼 드레스: 꽃잎 치마 겹 · 퍼프소매 · 진주 목걸이 · 금 테두리
+      const m = id === 'pgown' ? AM.gownPink : AM.gownLav, l = id === 'pgown' ? AM.gownPinkL : AM.gownLavL;
+      add(new THREE.CylinderGeometry(0.162, 0.175, 0.2, 22), m, 0, 0.46, 0, 0, 0, 0, 1, 1, 1.05);
+      add(new THREE.SphereGeometry(0.17, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0.555, 0, 0, 0, 0, 1, 0.3, 1.05);
+      add(new THREE.CylinderGeometry(0.17, 0.4, 0.38, 28, 1, true), m, 0, 0.17, 0);
+      add(new THREE.CylinderGeometry(0.24, 0.42, 0.16, 28, 1, true), l, 0, 0.06, 0);                                  // 아래 겹 프릴 (연한 색)
+      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; add(new THREE.SphereGeometry(0.05, 10, 6), l, Math.sin(a) * 0.4, -0.005, Math.cos(a) * 0.4, 0, a, 0, 1, 0.5, 0.5); } // 물결 밑단
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.2; add(new THREE.TorusGeometry(0.04, 0.008, 6, 14, Math.PI), AM.royGold, Math.sin(a) * 0.272, 0.21, Math.cos(a) * 0.272, 0, a, Math.PI); } // 금 리본 장식
+      add(new THREE.TorusGeometry(0.4, 0.016, 6, 36), AM.royGold, 0, -0.015, 0, Math.PI / 2, 0, 0);
+      add(new THREE.TorusGeometry(0.172, 0.014, 6, 28), AM.royGold, 0, 0.36, 0, Math.PI / 2, 0, 0);
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; add(new THREE.SphereGeometry(0.009, 8, 6), AM.pearl, Math.sin(a) * 0.11, 0.56 - Math.abs(Math.cos(a)) * 0.0, Math.cos(a) * 0.11 + 0.08); }
+      add(new THREE.OctahedronGeometry(0.02, 0), AM.roseGem, 0, 0.47, 0.18);
+      for (const e of [-1, 1]) add(new THREE.SphereGeometry(0.075, 14, 10), l, e * 0.2, 0.54, 0, 0, 0, 0, 1, 0.85, 1);   // 퍼프소매
+      for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, yy = 0.06 + (i % 3) * 0.09; add(new THREE.OctahedronGeometry(0.01, 0), AM.diamond, Math.sin(a) * (0.39 - yy * 0.6), yy, Math.cos(a) * (0.39 - yy * 0.6)); }
+      g.userData.sleeve = { mat: l, r: 0.052, cuff: AM.royGold };
+      break;
+    }
+    case 'psuit': case 'psuitnavy': { // 왕자 제복: 금 견장 · 대각선 띠 · 금 단추 · 금 장식 끈
+      const m = id === 'psuit' ? AM.princeW : AM.princeN, sash = id === 'psuit' ? AM.sashBlue : AM.sashRed;
+      shell(add, m);
+      add(new THREE.CylinderGeometry(0.212, 0.23, 0.09, 26, 1, true), m, 0, 0.23, 0, 0, 0, 0, 1, 1, 1.1);
+      add(new THREE.CylinderGeometry(0.1, 0.11, 0.05, 18, 1, true), m, 0, 0.58, 0.01);                                       // 세운 깃
+      add(new THREE.TorusGeometry(0.105, 0.008, 6, 18), AM.royGold, 0, 0.6, 0.01, Math.PI / 2, 0, 0);
+      for (const e of [-1, 1]) { add(new THREE.BoxGeometry(0.11, 0.025, 0.1), AM.royGold, e * 0.17, 0.555, 0, 0, 0, e * -0.15);  // 견장
+        for (let i = 0; i < 5; i++) add(new THREE.CylinderGeometry(0.004, 0.004, 0.05, 4), AM.royGold, e * (0.13 + i * 0.018), 0.52, 0.03); }
+      for (let i = 0; i < 6; i++) { const t = i / 5, y = 0.53 - t * 0.24, x = 0.13 - t * 0.26, z = 0.2 + (0.56 - y) * 0.113 + 0.008; add(new THREE.BoxGeometry(0.07, 0.06, 0.008), sash, x, y, z, -0.12, 0, -0.75); } // 대각선 띠
+      add(new THREE.OctahedronGeometry(0.025, 0), AM.royGold, -0.05, 0.39, 0.235);                                            // 훈장
+      for (const y of [0.5, 0.44, 0.38, 0.32]) for (const e of [-1, 1]) add(new THREE.SphereGeometry(0.009, 8, 6), AM.royGold, e * 0.04, y, 0.218 + (0.56 - y) * 0.113 - 0.005);
+      for (let i = 0; i < 3; i++) { const t = i / 2; rod(g, [0.17, 0.53, 0.1], [0.08 + t * 0.02, 0.44 - t * 0.04, 0.22], 0.004, AM.royGold); } // 금 장식 끈
+      add(new THREE.TorusGeometry(0.212, 0.012, 6, 28), AM.royGold, 0, 0.27, 0, Math.PI / 2, 0, 0, 1, 1.1, 1);
+      g.userData.sleeve = { mat: m, r: 0.058, cuff: AM.royGold };
+      break;
+    }
+    case 'ptiara': { // 진주 공주 티아라: 귀에서 귀로 · 하트 모양 가운데 · 진주 · 분홍 보석
+      const tg = new THREE.Group(); tg.position.set(0, H0 + 0.02, -0.01); tg.rotation.x = -0.3; tg.scale.set(1.07, 1.05, 1.07); g.add(tg);
+      const R = 0.262, put = (geo, mat, x, y, z, sc = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.setScalar(sc); tg.add(m); return m; };
+      tg.add(new THREE.Mesh(new THREE.TorusGeometry(R, 0.014, 8, 32, Math.PI), AM.royGold));
+      for (let i = 0; i < 11; i++) { const t = 0.4 + (i / 10) * (Math.PI - 0.8), k = Math.sin(t), r = R + 0.02 + 0.03 * k * k; put(new THREE.SphereGeometry(0.016, 10, 8), AM.pearl, Math.cos(t) * r, Math.sin(t) * r, 0.012); }
+      for (const e of [-1, 1]) rod(tg, [e * 0.0, R + 0.02, 0.012], [e * 0.07, R + 0.13, 0.012], 0.008, AM.royGold);
+      put(new THREE.OctahedronGeometry(0.04, 0), AM.roseGem, 0, R + 0.1, 0.02).scale.set(0.9, 1.2, 0.7);
+      put(new THREE.SphereGeometry(0.018, 10, 8), AM.pearl, 0, R + 0.17, 0.015);
+      break;
+    }
+    case 'pcrown': { // 왕자 왕관: 빨간 벨벳 모자 · 금 테 · 십자 꼭지 · 보석
+      add(new THREE.CylinderGeometry(0.17, 0.18, 0.09, 24, 1, true), AM.royGold, 0, H0 + 0.3, -0.01);
+      add(new THREE.SphereGeometry(0.168, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), AM.royRed, 0, H0 + 0.3, -0.01, 0, 0, 0, 1, 0.7, 1);
+      add(new THREE.TorusGeometry(0.18, 0.018, 8, 28), AM.ermine, 0, H0 + 0.255, -0.01, Math.PI / 2, 0, 0);
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; add(new THREE.ConeGeometry(0.03, 0.08, 4), AM.royGold, Math.sin(a) * 0.17, H0 + 0.38, Math.cos(a) * 0.17 - 0.01); add(new THREE.SphereGeometry(0.012, 8, 6), AM.pearl, Math.sin(a) * 0.17, H0 + 0.425, Math.cos(a) * 0.17 - 0.01); }
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.52; add(new THREE.OctahedronGeometry(0.016, 0), i % 2 ? AM.sapphire : AM.roseGem, Math.sin(a) * 0.182, H0 + 0.3, Math.cos(a) * 0.182 - 0.01); }
+      add(new THREE.SphereGeometry(0.025, 10, 8), AM.royGold, 0, H0 + 0.43, -0.01);
+      add(new THREE.BoxGeometry(0.014, 0.07, 0.014), AM.royGold, 0, H0 + 0.48, -0.01); add(new THREE.BoxGeometry(0.045, 0.014, 0.014), AM.royGold, 0, H0 + 0.49, -0.01);
+      break;
+    }
+    case 'royalcape': { // 왕실 망토 (등): 빨간 벨벳 · 흰 담비털 깃 · 금 걸쇠 — 아무 옷 위에나
+      add(new THREE.CylinderGeometry(0.21, 0.36, 0.55, 24, 1, true, Math.PI * 0.55, Math.PI * 0.9), AM.royRed, 0, 0.29, -0.02);
+      add(new THREE.TorusGeometry(0.16, 0.04, 8, 24), AM.ermine, 0, 0.56, -0.01, Math.PI / 2, 0, 0, 1, 1.05, 1);
+      for (let i = 0; i < 9; i++) { const a = Math.PI * (0.62 + i * 0.095); add(new THREE.SphereGeometry(0.01, 6, 5), AM.black, Math.sin(a) * 0.17, 0.56, Math.cos(a) * 0.17); }
+      for (const e of [-1, 1]) add(new THREE.SphereGeometry(0.022, 10, 8), AM.royGold, e * 0.1, 0.53, 0.14);
+      rod(g, [-0.1, 0.53, 0.14], [0.1, 0.53, 0.14], 0.005, AM.royGold);
+      break;
+    }
+    case 'glassshoes': // 유리 구두 (두 발에, 반투명 · 반짝)
+      g.userData.feet = true;
+      add(new THREE.SphereGeometry(0.075, 16, 10), AM.glassShoe, 0, -0.236, 0.035, 0, 0, 0, 0.95, 0.55, 1.4);
+      add(new THREE.CylinderGeometry(0.012, 0.016, 0.05, 8), AM.glassShoe, 0, -0.245, -0.06);
+      add(new THREE.OctahedronGeometry(0.018, 0), AM.diamond, 0, -0.2, 0.1);
+      add(new THREE.TorusGeometry(0.06, 0.006, 6, 18), AM.glassShoe, 0, -0.205, 0.02, Math.PI / 2, 0, 0);
+      break;
     case 'backpack': // 가죽 백팩 (등)
       add(new THREE.BoxGeometry(0.24, 0.26, 0.11), AM.leather, 0, 0.42, -0.24);
       add(new THREE.BoxGeometry(0.18, 0.1, 0.04), AM.leather, 0, 0.36, -0.31);
