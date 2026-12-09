@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#222">
+<canvas id="c" width="1280" height="580"></canvas>
+<script type="module">
+import { drawPunchBoard } from '../../src/punchboard.js';
+drawPunchBoard(document.getElementById('c'), [{ name: '먀먀', score: 2104 }, { name: '룽', score: 1952 }, { name: '김아무개', score: 1730 }, { name: '혜연', score: 1615 }, { name: '담이', score: 1498 }], { day: '12/09', prize: 200000 });
+window.done = true;
+</script></body></html>

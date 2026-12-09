@@ -665,7 +665,7 @@ function enter() {
   duel.load(me.name); // 결투 레벨 · 칭호 (Supabase)
   if (ESTATE_ON) estate.load(); // 🏘 집 분양 현황
   if (SNOWMAN_ON) snowmen.load(); // ⛄ 눈사람 마당
-  money.load(me.name).then((notes) => { applyWear(); birthday.enter(); // 입구에 도착하면(날아 들어오는 장면이 끝나면) 오늘의 일급 알림
+  money.load(me.name).then((notes) => { applyWear(); birthday.enter(); setTimeout(() => punchRank.claim(), 5000); /* 🏆 샌드백 1등 상금 */ // 입구에 도착하면(날아 들어오는 장면이 끝나면) 오늘의 일급 알림
     const t = setInterval(() => { if (mode !== 'office') return; clearInterval(t); showNews(); setTimeout(() => { notes.forEach((n) => toast(n, () => money.openWallet())); toast(money.greeting(), () => money.openWallet()); }, 300); setTimeout(adventCheckIn, 900); }, 200);
   });
   reqs.refresh().then(() => { if (reqs.pending) toast(`📋 아직 끝나지 않은 업무 요청이 ${reqs.pending}개 있어요. (위쪽 📋 업무)`); });

@@ -4,10 +4,11 @@ import { drawPunchBoard } from './punchboard.js';
 
 const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const LS = 'work-punch-day';
+export const PRIZE_DAYS = ['2026-12-09']; /* 🏆 1등 20만 원 이벤트 날 (서버 docs/punch_prize.sql과 같게) */
 
 export function createPunchRank({ supa, money, me, board, send, onFloor2, sys }) {
   let list = [], day = kstDay(), flash = 0, lastFetch = 0, serverOk = !!supa;
-  const draw = () => { if (!board?.canvas) return; drawPunchBoard(board.canvas, list, { flash, day: day.slice(5).replace('-', '/') }); board.texture.needsUpdate = true; };
+  const draw = () => { if (!board?.canvas) return; drawPunchBoard(board.canvas, list, { flash, day: day.slice(5).replace('-', '/'), prize: PRIZE_DAYS.includes(day) ? 200000 : 0 }); board.texture.needsUpdate = true; };
   const local = () => { try { const o = JSON.parse(localStorage.getItem(LS) || '{}'); return o.day === kstDay() ? o.list || [] : []; } catch { return []; } };
   async function fetchList() {
     lastFetch = performance.now(); day = kstDay();
@@ -64,6 +65,15 @@ export function createPunchRank({ supa, money, me, board, send, onFloor2, sys })
     const t = performance.now();
     if (kstDay() !== day || (onFloor2() && t - lastFetch > 60000)) fetchList();
   }
+  // 🏆 이벤트 날이 끝난 뒤 1등이 들어오면 상금 받기 (서버가 한 번만 줌)
+  async function claim() {
+    if (!serverOk || !money?.server || !PRIZE_DAYS.some((d) => d < kstDay())) return;
+    try {
+      const c0 = money.cash(), row = await money.call('punch_prize_claim');
+      const dc = (row?.cash ?? c0) - c0;
+      if (dc >= 199999) { sys?.('🏆 축하해요! 샌드백 1등 상금 200,000원이 지갑에 들어왔어요!'); const el = document.getElementById('punchFlash'); if (el) { if (el.parentElement !== document.body) document.body.appendChild(el); el.querySelector('small').textContent = '🏆 샌드백 1등 상금!'; el.querySelector('b').textContent = me.name; el.querySelector('i').textContent = '+200,000원'; el.hidden = false; setTimeout(() => { el.hidden = true; el.querySelector('small').textContent = '🥊 오늘의 샌드백 · 새 1등!'; }, 6000); } }
+    } catch (e) { if (!/punch_prize|PGRST202|function/i.test(`${e?.code} ${e?.message}`)) console.warn('punch_prize', e?.message); }
+  }
   fetchList();
-  return { submit, onEvent, update, refresh: fetchList, get list() { return list; } };
+  return { claim, submit, onEvent, update, refresh: fetchList, get list() { return list; } };
 }

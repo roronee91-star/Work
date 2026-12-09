@@ -417,3 +417,8 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 ## ⛄ 눈싸움장 끔 (12-08, 사용자: '사람들이 잘 안 해서 없애줘')
 - config `snowfight: false` → 눈밭 · 울타리 · 부딪힘 안 만듦, zone 'snow' 없음, snowFight.active false(던지기 안 됨), 로비 뒷문 간판 '🌳 정원 ↑'. 코드는 남김(true로 다시 켬). 서버 상금 함수는 그대로(안 불림).
 - ✅ 12-08 사용자가 stock10m.sql 실행 완료 → 주가 10분마다.
+
+## 🏆 샌드백 1등 20만 원 이벤트 (12-09 하루, 사용자 요청)
+- 서버 **docs/punch_prize.sql** `punch_prize_claim`: days 목록('2026-12-09')의 날이 지나면, 그날 punch_scores 1등(같은 점수면 먼저 낸 사람)이 부를 때 현금 +200,000, stocks.__pprize에 날짜 기록(한 번만). wallet_ledger insert 없음(SQL Editor RLS 경고 피함).
+- punch.js `PRIZE_DAYS`(같은 날짜) → 전광판 머리띠에 '🏆 오늘 1등 20만 원!', `claim()`을 들어온 뒤 5초에 부름 → 받으면 #punchFlash '+200,000원' + 채팅 안내. 업데이트 소식 '2026-12-09'.
+- 이벤트를 또 하려면 SQL의 days 배열과 punch.js PRIZE_DAYS에 날짜를 더함.

@@ -2,7 +2,7 @@
 const FONT = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
 const won = (n) => Math.round(n).toLocaleString('ko-KR');
 /* list = [{ name, score }] 점수 높은 순, flash = 0~1 (새 1등이 나오면 1 → 0으로 줄어듦, 반짝임), day = '11/29' */
-export function drawPunchBoard(cv, list, { flash = 0, day = '' } = {}) {
+export function drawPunchBoard(cv, list, { flash = 0, day = '', prize = 0 } = {}) {
   const c = cv.getContext('2d'), W = cv.width, H = cv.height;
   /* 바탕: 검은 LED 판 + 점 무늬 */
   c.fillStyle = '#07080d'; c.fillRect(0, 0, W, H);
@@ -12,7 +12,9 @@ export function drawPunchBoard(cv, list, { flash = 0, day = '' } = {}) {
   c.fillStyle = g; c.fillRect(0, 0, W, 92);
   c.fillStyle = '#fff'; c.font = `900 56px ${FONT}`; c.textBaseline = 'middle'; c.textAlign = 'left';
   c.fillText('🥊 오늘의 샌드백 순위', 36, 48);
-  c.textAlign = 'right'; c.font = `700 34px ${FONT}`; c.fillText(`${day} · 4층 오락존`, W - 36, 50);
+  c.textAlign = 'right'; c.font = `700 34px ${FONT}`;
+  if (prize) { c.fillStyle = '#fff36b'; c.font = `900 40px ${FONT}`; c.fillText(`🏆 오늘 1등 ${Math.round(prize / 10000)}만 원!`, W - 36, 50); c.fillStyle = '#fff'; }
+  else c.fillText(`${day} · 4층 오락존`, W - 36, 50);
   const top = list[0];
   /* 1등 크게 */
   const y1 = 96, h1 = 250;
