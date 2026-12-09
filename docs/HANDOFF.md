@@ -426,3 +426,4 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 
 ## 👑 공주 · 왕자 컬렉션 (12-09, 사용자 요청)
 - 10종 cat 'royal'(부티크 '👑 공주 · 왕자' 칸): pgown · pgownlav(body) · ptiara(head) · glassshoes(feet) · starwand(weapon) · psuit · psuitnavy(body) · pcrown(head) · royalsword(weapon) · royalcape(back). 특정 만화 캐릭터 따라 하지 않음. 모양은 avatar.js makeAcc / weaponModel. 서버 가격 **docs/royal.sql**(사용자 실행 필요).
+- ✅ 12-09 사용자가 royal.sql 실행 완료 → 공주 · 왕자 10종 판매 시작.
