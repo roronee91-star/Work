@@ -10,23 +10,34 @@ const LS = 'work-bless';
 const jget = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; } };
 const jset = (v) => { try { localStorage.setItem(LS, JSON.stringify(v)); } catch {} };
 
-// 정문 현수막 그림 (어제의 최고 덕담)
+// 정문 대형 현수막 그림 (옥상에서 3층까지 내려오는 세로 현수막, 12-09 사용자) — 어제의 최고 덕담
+function wrap(c, text, maxW) {
+  const out = []; let line = '';
+  for (const ch of [...text]) { const t = line + ch; if (c.measureText(t).width > maxW && line) { out.push(line); line = ch.trimStart(); } else line = t; }
+  if (line) out.push(line); return out;
+}
 export function drawBlessBanner(cv, top) {
   const c = cv.getContext('2d'), W = cv.width, H = cv.height;
-  const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#b8122e'); g.addColorStop(0.5, '#d42a3c'); g.addColorStop(1, '#b8122e');
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#c0172f'); g.addColorStop(1, '#9e0f24');
   c.fillStyle = g; c.fillRect(0, 0, W, H);
-  c.strokeStyle = '#ffd86b'; c.lineWidth = 10; c.strokeRect(14, 14, W - 28, H - 28);
-  c.fillStyle = '#ffd86b'; for (const x of [40, W - 40]) for (const y of [40, H - 40]) { c.beginPath(); c.arc(x, y, 10, 0, 7); c.fill(); }
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff';
+  c.strokeStyle = '#ffd86b'; c.lineWidth = 16; c.strokeRect(26, 26, W - 52, H - 52);
+  c.lineWidth = 4; c.strokeRect(50, 50, W - 100, H - 100);
+  c.textAlign = 'center'; c.textBaseline = 'middle';
   if (top) {
-    c.font = `800 44px ${FONT}`; c.fillStyle = '#ffe7a0'; c.fillText(`🏆 어제의 덕담 · ${top.from_name} → ${top.to_name}  👍 ${top.likes}`, W / 2, 70);
-    let t = `“${top.text}”`, size = 92; c.fillStyle = '#fff';
-    do { c.font = `900 ${size}px ${FONT}`; size -= 4; } while (c.measureText(t).width > W - 120 && size > 40);
-    if (c.measureText(t).width > W - 120) { const words = t.split(' '), lines = ['']; for (const wd of words) { const tryL = lines[lines.length - 1] ? `${lines[lines.length - 1]} ${wd}` : wd; if (c.measureText(tryL).width > W - 120 && lines[lines.length - 1]) lines.push(wd); else lines[lines.length - 1] = tryL; } lines.slice(0, 2).forEach((l, i) => c.fillText(l, W / 2, 165 + (i - (Math.min(2, lines.length) - 1) / 2) * (size + 10))); }
-    else c.fillText(t, W / 2, 170);
+    c.fillStyle = '#ffe7a0'; c.font = `900 92px ${FONT}`; c.fillText('🏆 어제의 덕담', W / 2, 170);
+    c.fillStyle = '#ffd86b'; c.fillRect(W / 2 - 220, 240, 440, 6);
+    let size = 150, lines;
+    const t = `“${top.text}”`;
+    do { c.font = `900 ${size}px ${FONT}`; lines = wrap(c, t, W - 170); size -= 6; } while ((lines.length * size * 1.3 > H - 700 || lines[lines.length - 1].length < 3) && size > 56);
+    size += 6; c.font = `900 ${size}px ${FONT}`; c.fillStyle = '#fff';
+    const lh = size * 1.3, y0 = (H - 120) / 2 + 60 - ((lines.length - 1) * lh) / 2;
+    lines.forEach((l, i) => c.fillText(l, W / 2, y0 + i * lh));
+    c.fillStyle = '#ffe7a0'; c.font = `800 72px ${FONT}`; c.fillText(`${top.from_name}  →  ${top.to_name}`, W / 2, H - 260);
+    c.font = `800 60px ${FONT}`; c.fillText(`👍 추천 ${top.likes}`, W / 2, H - 160);
   } else {
-    c.font = `900 88px ${FONT}`; c.fillText('🙏 오늘의 덕담을 남겨 주세요', W / 2, 125);
-    c.font = `700 40px ${FONT}`; c.fillStyle = '#ffe7a0'; c.fillText('추천 1위 덕담이 내일 이 현수막에 걸려요!', W / 2, 215);
+    c.fillStyle = '#fff'; c.font = `900 150px ${FONT}`; c.fillText('🙏', W / 2, 380);
+    c.font = `900 130px ${FONT}`; ['오늘의', '덕담을', '남겨 주세요'].forEach((l, i) => c.fillText(l, W / 2, 620 + i * 170));
+    c.fillStyle = '#ffe7a0'; c.font = `800 58px ${FONT}`; ['추천 1위 덕담이', '내일 이 현수막에 걸려요!'].forEach((l, i) => c.fillText(l, W / 2, H - 300 + i * 80));
   }
 }
 
@@ -36,12 +47,16 @@ export function createBlessing({ $, supa, money, me, scene, send, openModal, clo
   const fail = (e) => { if (/bless|PGRST202|42P01|relation|function/i.test(`${e?.code} ${e?.message}`)) serverOk = false; };
 
   // ---- 정문 현수막 (사옥 앞 차양 위) ----
-  const cv = document.createElement('canvas'); cv.width = 1600; cv.height = 280;
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  const banner = new THREE.Group(); banner.position.set(0, 3.72, HZ + 0.5); /* 정문 차양(2.97m) 바로 위, 2층 바닥 앞으로 살짝 나오게 */
-  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.4), new THREE.MeshBasicMaterial({ map: tex })); banner.add(cloth);
-  const rodM = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.6 });
-  for (const y of [0.73, -0.73]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 8.3, 8), rodM); r.rotation.z = Math.PI / 2; r.position.set(0, y, 0.02); banner.add(r); }
+  const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 1800;
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const BW = 5.6, BH = 8.4; /* 옥상 난간(16m)에서 3층 바닥(8m) 조금 아래까지 */
+  const banner = new THREE.Group(); banner.position.set(0, 16.2 - BH / 2, HZ + 0.32);
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH, 1, 12), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  { const pos = cloth.geometry.attributes.position; for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin((pos.getY(i) / BH + 0.5) * Math.PI) * 0.05); } /* 살짝 볼록 */
+  banner.add(cloth);
+  const rodM = new THREE.MeshStandardMaterial({ color: 0xd9b25a, roughness: 0.35, metalness: 0.6 });
+  for (const y of [BH / 2 + 0.03, -BH / 2 - 0.03]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, BW + 0.4, 10), rodM); r.rotation.z = Math.PI / 2; r.position.set(0, y, 0.02); banner.add(r); }
+  for (const e of [-1, 1]) { const cap = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), rodM); cap.position.set(e * (BW / 2 + 0.2), -BH / 2 - 0.03, 0.02); banner.add(cap); }
   scene.add(banner);
   drawBlessBanner(cv, null); tex.needsUpdate = true;
   async function loadBanner() {
