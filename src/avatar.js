@@ -530,6 +530,8 @@ function wingShape(w, h, round) { // 날개 한쪽 (x+ 쪽으로 펼침)
   return new THREE.ShapeGeometry(sh, 16);
 }
 // ⚔️ 무기 (12-04): 손 기준 좌표 — 손 = (0, -0.27, 0), 날은 -y 쪽(팔을 내리면 아래). 결투 때는 오른손에, 평소엔 등에 멤
+/* 등에 메지 않고 늘 손에 드는 무기 (12-09 '요술봉 들고 돌아다니게') */
+const HAND_HELD = new Set(['starwand']);
 export const WEAPONS = ['longsword', 'energysword', 'vaxe', 'trident', 'elfbow', 'wizstaff', 'squeaky', 'baguette', 'starwand', 'royalsword'];
 // 모양 판(옆에서 본 윤곽)을 두께 있게 + 모서리를 둥글게 깎음 — 칼날 · 도끼날 같은 납작한 무기 부품
 function plate(pts, depth, bevel = 0.008) {
@@ -1390,7 +1392,7 @@ export class Avatar {
         /* 12-04 '위치가 애매' → 평소에도 오른손에 들고 어깨에 걸침(날이 위 · 뒤로), 결투 땐 앞으로 휘두름. 등에 멘 것은 안 씀 */
         const hand = new THREE.Group(); hand.position.set(0.02, -0.27, 0.02); const wm = weaponModel(id); wm.position.y = 0.27; hand.add(wm);
         this.armR.add(hand); this.accExtra.push(hand);
-        this.weaponBack = a; this.weaponHand = hand; a.visible = !this.swordOn;
+        this.weaponBack = a; this.weaponHand = hand; a.visible = !this.swordOn; hand.userData.held = HAND_HELD.has(id);
       }
       this.accGroup.add(a);
       const sl = a.userData.sleeve;
@@ -1544,8 +1546,10 @@ export class Avatar {
       }
     }
     if (this.weaponHand) { /* ⚔️ 평소엔 등에 멤 · 결투 땐 손에 들고 앞으로 */
-      const duel = !!this.swordOn; this.weaponHand.visible = duel; this.weaponHand.rotation.set(0, 0, 0);
-      if (this.weaponBack) this.weaponBack.visible = !duel;
+      const duel = !!this.swordOn, wh = this.weaponHand, held = wh.userData.held && !this.sitting;
+      wh.visible = duel || held;
+      if (duel) wh.rotation.set(0, 0, 0); else if (held) wh.rotation.set(-(Math.PI - 0.75), 0, -0.15); /* 🪄 요술봉: 평소에도 손에 들고 끝을 앞 위로 */
+      if (this.weaponBack) this.weaponBack.visible = !duel && !wh.userData.held;
     }
     if (this.sitting) {
       // 앉은 자세: 다리는 앞으로, 손은 무릎 위
