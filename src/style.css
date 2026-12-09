@@ -629,3 +629,20 @@ dl.wal small { color: var(--muted); font-size: 11px; margin-left: 4px; }
 #shopGrid button.try { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); margin-right: 4px; }
 #shopGrid li.trying { outline: 2px solid #ff9ec7; }
 #shopGrid li > span { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+
+/* 🙏 오늘의 덕담 (12-09) */
+.bless-btn { background: linear-gradient(135deg, rgba(212,42,60,.92), rgba(255,170,60,.92)) !important; }
+.bless-card { max-width: 480px; }
+#blessText { width: 100%; box-sizing: border-box; margin: 8px 0; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: inherit; font: 15px/1.5 inherit; resize: vertical; }
+#blessTo { width: 100%; box-sizing: border-box; }
+.bless-done { padding: 12px; border-radius: 10px; background: rgba(120,220,150,.12); }
+#blessList { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-height: 56vh; overflow: auto; }
+#blessList li { position: relative; padding: 12px 70px 10px 14px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
+#blessList li.best { border-color: #ffd86b; background: rgba(255,216,107,.1); }
+#blessList li em { font-style: normal; font-size: 12px; font-weight: 800; color: #ffd86b; }
+#blessList p { margin: 2px 0 6px; white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
+#blessList small { opacity: .75; }
+#blessList button { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); padding: 6px 10px; border-radius: 999px; }
+#blessList button { color: #222; background: #f3efe6; font-weight: 800; }
+#blessList button:disabled { opacity: .85; }
+#blessList button.on { background: #ffd86b; color: #222; }

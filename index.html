@@ -85,6 +85,7 @@
       <div class="net"><i id="netDot"></i><span id="netText">연결 중…</span></div>
       <button id="workChip" class="work-chip" title="오늘 근무 시간 · 일급 (누르면 지갑)">⏱ 0:00:00</button>
       <nav class="actions">
+        <button id="btnBless" class="xmas-btn bless-btn" title="오늘의 덕담" hidden><i>🙏</i><span>덕담</span><b></b></button>
         <button id="btnBday" class="xmas-btn bday-btn" title="생일 롤링페이퍼" hidden><i>🎂</i><span>생일</span><b></b></button>
         <button id="btnXmas" class="xmas-btn" title="크리스마스 출석" hidden><i>🎄</i><span>출석</span><b id="xmasCount">0</b></button>
         <button id="btnMe" title="내 캐릭터 바꾸기"><i>👤</i><span>내 캐릭터</span></button>
@@ -202,6 +203,24 @@
     </div>
   </div>
   <!-- 🎄 크리스마스 출석 -->
+  <!-- 🙏 오늘의 덕담 -->
+  <div id="blessModal" class="modal" hidden>
+    <div class="modal-card bless-card"><header><h2>🙏 오늘의 덕담</h2><button class="close" data-close>✕</button></header>
+      <div id="blessTabs" class="req-tabs"><button type="button" data-t="write">✍️ 덕담 남기기</button><button type="button" data-t="board">👍 오늘의 덕담</button></div>
+      <div id="blessWrite">
+        <p class="sub">하루 한 번, 동료에게 따뜻한 한마디를 남기면 <b>30,000원</b>! 추천을 가장 많이 받은 덕담은 <b>+20,000원</b>, 그리고 <b>내일 사옥 정문 현수막</b>에 걸려요.</p>
+        <div id="blessForm">
+          <label class="field"><span>누구에게?</span><input id="blessTo" list="blessNames" maxlength="16" placeholder="동료 이름 (목록에서 고르거나 입력)"></label>
+          <datalist id="blessNames"></datalist>
+          <textarea id="blessText" maxlength="200" rows="4" placeholder="예) 늘 먼저 웃으며 인사해 줘서 고마워요. 오늘도 좋은 하루 보내요! 🌷"></textarea>
+          <p id="blessErr" class="err" hidden></p>
+          <button id="blessSend" class="primary">🙏 덕담 남기고 3만 원 받기</button>
+        </div>
+        <p id="blessDone" class="bless-done" hidden>✅ 오늘의 덕담을 남겼어요! <b>👍 오늘의 덕담</b>에서 마음에 드는 덕담을 추천해 주세요.</p>
+      </div>
+      <div id="blessBoard" hidden><ul id="blessList"></ul></div>
+    </div>
+  </div>
   <!-- 🎂 생일 -->
   <div id="bdayModal" class="modal" hidden>
     <div class="modal-card bd-card"><header><h2>🎂 생일 축하해요</h2><button class="close" data-close>✕</button></header><div id="bdayBody"></div></div>
