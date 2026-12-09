@@ -614,3 +614,6 @@ dl.wal small { color: var(--muted); font-size: 11px; margin-left: 4px; }
 #raceSpeed.fast { filter: hue-rotate(160deg) saturate(2.2); animation-duration: .14s; }
 #raceSpeed.star { filter: none; background: repeating-conic-gradient(from 0deg at 50% 55%, rgba(255,80,80,.16) 0deg 4deg, rgba(255,220,60,.16) 4deg 8deg, rgba(80,220,120,.16) 8deg 12deg, rgba(80,160,255,.16) 12deg 16deg, rgba(200,100,255,.16) 16deg 20deg); }
 @media (max-width: 600px) { #raceItem i { font-size: 34px; } #raceItem b { font-size: 17px; } }
+
+/* 🏷️ 세일 가격 */
+#shopGrid button s { opacity: .55; font-weight: 400; margin-right: 2px; }

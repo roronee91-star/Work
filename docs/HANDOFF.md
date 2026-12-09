@@ -427,3 +427,4 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 ## 👑 공주 · 왕자 컬렉션 (12-09, 사용자 요청)
 - 10종 cat 'royal'(부티크 '👑 공주 · 왕자' 칸): pgown · pgownlav(body) · ptiara(head) · glassshoes(feet) · starwand(weapon) · psuit · psuitnavy(body) · pcrown(head) · royalsword(weapon) · royalcape(back). 특정 만화 캐릭터 따라 하지 않음. 모양은 avatar.js makeAcc / weaponModel. 서버 가격 **docs/royal.sql**(사용자 실행 필요).
 - ✅ 12-09 사용자가 royal.sql 실행 완료 → 공주 · 왕자 10종 판매 시작.
+- 🏷️ 12-09 공주 · 왕자 50% 초특가(12-09~10, KST 12-11 0시 자동 종료): **docs/royal_sale.sql**이 `shop_buy`를 바꿔 기간 안 royal 10종은 pr/2(기간 뒤엔 저절로 원래 값, SQL 다시 안 돌려도 됨). shop.js `SALE_END` → 화면 가격 반값 + 원래 값 취소선, 칸 이름 '👑 공주 · 왕자 50%'. 소식 '2026-12-09c'.

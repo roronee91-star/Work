@@ -98,7 +98,10 @@ for (const id of ['glasses', 'sunglasses', 'backpack', 'muffler', 'navysuit', 't
 // 🎄 크리스마스 출석 한정판: 팔지 않고 진열만(출석해야 받음) — advent.js
 for (const r of XMAS_REWARDS) ITEMS.push({ id: r.id, name: r.name, icon: r.icon, slot: r.slot, price: 0, cat: 'xmas', limited: r.xday ? '12/25 당일 출석' : `출석 ${r.n}일` });
 for (const it of ITEMS) it.cat ||= 'acc';
-const CATS = { all: '전체', royal: '👑 공주 · 왕자', lux: '💎 명품', men: '🕴 남성', xmas: '🎄 출석 한정', weapon: '⚔️ 무기', acc: '✨ 액세서리', bag: '👜 가방', wear: '👗 옷', ride: '🛴 탈것' };
+// 🏷️ 12-09 공주 · 왕자 50% 초특가 (12-09 ~ 12-10, 한국 시간 12-11 0시 끝 — 서버 docs/royal_sale.sql과 같게)
+export const SALE_END = Date.parse('2026-12-11T00:00:00+09:00');
+if (Date.now() < SALE_END) for (const it of ITEMS) if (it.cat === 'royal') { it.orig = it.price; it.price = Math.round(it.price / 2); }
+const CATS = { all: '전체', royal: Date.now() < SALE_END ? '👑 공주 · 왕자 50%' : '👑 공주 · 왕자', lux: '💎 명품', men: '🕴 남성', xmas: '🎄 출석 한정', weapon: '⚔️ 무기', acc: '✨ 액세서리', bag: '👜 가방', wear: '👗 옷', ride: '🛴 탈것' };
 export const SHOP = { x0: 17.5, x1: 25.5, z0: -8, z1: 0, door: [-5.1, -2.9], counter: { x: 23.1, z: -4 }, clerk: { x: 24.75, z: -4 } };
 const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
 
@@ -243,7 +246,7 @@ export function createShopUI(api) {
     const list = (tab === 'buy' ? ITEMS : ITEMS.filter((it) => owned.includes(it.id))).filter((it) => cat === 'all' || it.cat === cat || (cat === 'men' && it.men) || (cat === 'lux' && it.lux)).sort((a, b) => cat === 'men' ? a.men - b.men : 0);
     $('shopGrid').innerHTML = list.length ? list.map((it) => {
       const has = owned.includes(it.id), on = wear[it.slot] === it.id;
-      const btn = !has && it.limited ? `<button data-xmas class="limited">🔒 ${it.limited}</button>` : !has ? `<button data-buy="${it.id}" ${money.cash() < it.price ? 'class="poor"' : ''}>${won(it.price)}</button>` : `<button data-wear="${it.id}" class="${on ? 'on' : ''}">${it.slot === 'ride' ? (on ? '✔ 타는 중 (내리기)' : '🛴 타기') : on ? '✔ 착용 중 (벗기)' : '착용하기'}</button>`;
+      const btn = !has && it.limited ? `<button data-xmas class="limited">🔒 ${it.limited}</button>` : !has ? `<button data-buy="${it.id}" ${money.cash() < it.price ? 'class="poor"' : ''}>${it.orig ? `<s>${won(it.orig)}</s> ` : ''}${won(it.price)}</button>` : `<button data-wear="${it.id}" class="${on ? 'on' : ''}">${it.slot === 'ride' ? (on ? '✔ 타는 중 (내리기)' : '🛴 타기') : on ? '✔ 착용 중 (벗기)' : '착용하기'}</button>`;
       return `<li class="${on ? 'worn' : ''}"><i>${it.icon}</i><b>${it.name}</b><small>${ACC_SLOTS[it.slot]}${it.limited ? ' · 판매 안 함' : ''}${has ? ' · 보유' : ''}</small>${btn}</li>`;
     }).join('') : '<p class="sub">아직 산 아이템이 없어요. 부티크에서 골라 보세요!</p>';
     $('shopGrid').querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => buy(b.dataset.buy)));
