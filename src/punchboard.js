@@ -13,7 +13,7 @@ export function drawPunchBoard(cv, list, { flash = 0, day = '', prize = 0 } = {}
   c.fillStyle = '#fff'; c.font = `900 56px ${FONT}`; c.textBaseline = 'middle'; c.textAlign = 'left';
   c.fillText('🥊 오늘의 샌드백 순위', 36, 48);
   c.textAlign = 'right'; c.font = `700 34px ${FONT}`;
-  if (prize) { c.fillStyle = '#fff36b'; c.font = `900 40px ${FONT}`; c.fillText(`🏆 오늘 1등 ${Math.round(prize / 10000)}만 원!`, W - 36, 50); c.fillStyle = '#fff'; }
+  if (prize) { c.fillStyle = '#fff36b'; c.font = `900 32px ${FONT}`; c.fillText('🏆 1등 20만 · 2등 3만 · 3등 1만 원', W - 36, 50); c.fillStyle = '#fff'; }
   else c.fillText(`${day} · 4층 오락존`, W - 36, 50);
   const top = list[0];
   /* 1등 크게 */

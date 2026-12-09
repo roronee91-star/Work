@@ -419,6 +419,6 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 - ✅ 12-08 사용자가 stock10m.sql 실행 완료 → 주가 10분마다.
 
 ## 🏆 샌드백 1등 20만 원 (12-09부터 매일 — 처음 '하루'로 만들었다가 사용자 '매일매일')
-- 서버 **docs/punch_prize.sql** `punch_prize_claim`: 12-09부터 어제까지 날마다 punch_scores 1등(같은 점수면 먼저 낸 사람)이 부를 때 그날 몫 +200,000(며칠치 한꺼번에도), stocks.__pprize에 날짜 기록(날마다 한 번만). wallet_ledger insert 없음(SQL Editor RLS 경고 피함).
-- punch.js `PRIZE_FROM` → 전광판 머리띠에 '🏆 오늘 1등 20만 원!', `claim()`을 들어온 뒤 5초에 부름 → 받으면 #punchFlash '+200,000원' + 채팅 안내. 업데이트 소식 '2026-12-09'.
+- 서버 **docs/punch_prize.sql** `punch_prize_claim`: 12-09부터 어제까지 날마다 punch_scores 1~3등(같은 점수면 먼저 낸 사람, row_number)이 부를 때 그날 몫 1등 200,000 · 2등 30,000 · 3등 10,000(12-09 사용자 '2등 3만 3등 1만')(며칠치 한꺼번에도), stocks.__pprize에 날짜 기록(날마다 한 번만). wallet_ledger insert 없음(SQL Editor RLS 경고 피함).
+- punch.js `PRIZE_FROM` → 전광판 머리띠에 '🏆 1등 20만 · 2등 3만 · 3등 1만 원', `claim()`을 들어온 뒤 5초에 부름 → 받으면 #punchFlash '+200,000원' + 채팅 안내. 업데이트 소식 '2026-12-09'.
 - 끝내려면 SQL에 끝 날짜 조건을 넣고 punch.js에서 prize 표시를 끔.

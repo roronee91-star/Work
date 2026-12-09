@@ -71,7 +71,7 @@ export function createPunchRank({ supa, money, me, board, send, onFloor2, sys })
     try {
       const c0 = money.cash(), row = await money.call('punch_prize_claim');
       const dc = (row?.cash ?? c0) - c0;
-      if (dc >= 199999) { sys?.(`🏆 축하해요! 샌드백 1등 상금 ${Math.round(dc).toLocaleString('ko-KR')}원이 지갑에 들어왔어요!`); const el = document.getElementById('punchFlash'); if (el) { if (el.parentElement !== document.body) document.body.appendChild(el); el.querySelector('small').textContent = '🏆 샌드백 1등 상금!'; el.querySelector('b').textContent = me.name; el.querySelector('i').textContent = `+${Math.round(dc).toLocaleString('ko-KR')}원`; el.hidden = false; setTimeout(() => { el.hidden = true; el.querySelector('small').textContent = '🥊 오늘의 샌드백 · 새 1등!'; }, 6000); } }
+      if (dc >= 9999) { sys?.(`🏆 축하해요! 샌드백 순위 상금 ${Math.round(dc).toLocaleString('ko-KR')}원이 지갑에 들어왔어요!`); const el = document.getElementById('punchFlash'); if (el) { if (el.parentElement !== document.body) document.body.appendChild(el); el.querySelector('small').textContent = '🏆 샌드백 순위 상금!'; el.querySelector('b').textContent = me.name; el.querySelector('i').textContent = `+${Math.round(dc).toLocaleString('ko-KR')}원`; el.hidden = false; setTimeout(() => { el.hidden = true; el.querySelector('small').textContent = '🥊 오늘의 샌드백 · 새 1등!'; }, 6000); } }
     } catch (e) { if (!/punch_prize|PGRST202|function/i.test(`${e?.code} ${e?.message}`)) console.warn('punch_prize', e?.message); }
   }
   fetchList();
