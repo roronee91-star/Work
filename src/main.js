@@ -382,10 +382,10 @@ const snowYard = createSnowYard(SNOWMAN_ON ? bld.floors[0].colliders : []);
 if (SNOWMAN_ON) scene.add(snowYard.group);
 // 🎂 생일: 그날 크게 알림 · 축하 쪽지 · 롤링페이퍼
 const birthday = createBirthday({ $, supa, money, me, send: (e) => net?.sendEvent(e), openModal: (id) => openModal(id), closeModals: () => closeModals(), sys: (t) => sysMessage(t), toast: (t, fn) => toast(t, fn),
-  canShow: () => mode === 'office' && [...document.querySelectorAll('.modal')].every((m) => m.hidden) && $('intro').hidden });
+  canShow: () => mode === 'office' && !busy() /* 🏁 레이스 · 결투 · 샌드백 중엔 안 띄움 (12-10) */ && [...document.querySelectorAll('.modal')].every((m) => m.hidden) && $('intro').hidden });
 // 🙏 오늘의 덕담 (하루 한 번 3만 원 · 추천 1위 2만 원 · 정문 현수막)
 const blessing = createBlessing({ $, supa, money, me, scene, send: (e) => net?.sendEvent(e), openModal: (id) => openModal(id), closeModals: () => closeModals(), sys: (t) => sysMessage(t), toast: (t, fn) => toast(t, fn),
-  onlineNames: () => [...peers.values()].map((p) => p.name), canShow: () => mode === 'office' && [...document.querySelectorAll('.modal')].every((m) => m.hidden) && $('intro').hidden });
+  onlineNames: () => [...peers.values()].map((p) => p.name), canShow: () => mode === 'office' && !busy() /* 🏁 레이스 · 결투 · 샌드백 중엔 안 띄움 (12-10) */ && [...document.querySelectorAll('.modal')].every((m) => m.hidden) && $('intro').hidden });
 $('btnBless').onclick = () => blessing.open();
 // 🥊 샌드백 '오늘의 순위' (2층 엘리베이터 정면 전광판 · 새 1등 알림)
 const punchRank = createPunchRank({ supa, money, me, board: bld.punchBoard, send: (e) => net?.sendEvent(e), onFloor2: () => mode === 'office' && player.floor === 1, sys: (t) => sysMessage(t) });
@@ -410,6 +410,9 @@ const race = createRace({
   ownKick: () => me.kick || (money.ready ? money.items().find((id) => KICK_IDS.includes(id)) : null),
   toFloor0: () => { player.floor = 0; bld.setFloor(0, false); },
   changed: () => { clearTarget(); sendState(true); },
+  avatar: () => myAvatar, peerAv: (id) => peers.get(id)?.av, /* 💥 박치기 · ⤒ 점프 (12-10) */
+  spark: (x, y, z, n = 3) => { for (let i = 0; i < n; i++) hitSpark(1.6, { x, y, z }); },
+  shake: (amt) => { camShake = Math.max(camShake, amt); },
 });
 // 🪩 옥상 파티 무대: 무대 위에서 💃 버튼(G 키) → 누를 때마다 다른 춤, 움직이면 멈춤
 const partyStage = createPartyStage(bld.floors[4]);
@@ -475,9 +478,10 @@ function updateAdvisor(dt) {
 let camShake = 0;
 const sparkMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.0, 1.2), transparent: true, depthWrite: false });
 const sparks = [];
-function hitSpark(power = 1) {
+function hitSpark(power = 1, at = null) { /* at: {x,y,z} — 🏁 레이스 박치기 자리 (없으면 결투장) */
   const g = new THREE.Mesh(new THREE.OctahedronGeometry(0.09 + 0.04 * power, 0), sparkMat.clone());
-  g.position.set(ARENA.x + (Math.random() - 0.5) * 0.15, FLOORS[ARENA.floor].y + 0.65 + Math.random() * 0.2, ARENA.z + (Math.random() - 0.5) * 0.2);
+  if (at) g.position.set(at.x + (Math.random() - 0.5) * 0.3, at.y + Math.random() * 0.3, at.z + (Math.random() - 0.5) * 0.3);
+  else g.position.set(ARENA.x + (Math.random() - 0.5) * 0.15, FLOORS[ARENA.floor].y + 0.65 + Math.random() * 0.2, ARENA.z + (Math.random() - 0.5) * 0.2);
   g.rotation.set(Math.random() * 3, Math.random() * 3, 0);
   scene.add(g); sparks.push({ g, t: 0 });
 }
@@ -1098,7 +1102,7 @@ function groundAt(x, z, feet) {
 
 // ---------- 점프 ----------
 function doJump() {
-  if (mode !== 'office' || !myAvatar || player.sit || busy()) return;
+  if (mode !== 'office' || !myAvatar || player.sit || (busy() && !race.canJump)) return; /* 🏁 레이스 중에도 점프 (12-10) */
   if (myAvatar.jump()) { player.jc = (player.jc || 0) + 1; sendState(true); }
 }
 $('btnJump').addEventListener('pointerdown', (e) => { e.preventDefault(); document.activeElement?.blur?.(); doJump(); });
@@ -1232,7 +1236,7 @@ function sendState(force = false, all = false) {
   net.setFloor(player.floor); // 🏢 같은 층 채널로 갈아탐 (층이 바뀔 때만)
   const movedEnough = Math.abs(player.x - lastSent.x) + Math.abs(player.z - lastSent.z) > 0.02 || Math.abs(player.ry - lastSent.ry) > 0.05;
     // 무료 사용량을 아끼려고: 움직일 때 초당 약 3번, 가만히 있을 땐 10초에 한 번 (받는 쪽에서 부드럽게 이어 그림)
-  if (!force && player.floor === lastSent.floor && !(movedEnough && t - lastSend > 300) && t - lastSend < IDLE_MS) return; // 가만히 있을 땐 50초에 한 번(공용)
+  if (!force && player.floor === lastSent.floor && !(movedEnough && t - lastSend > (race.driving ? 100 : 300)) /* 🏁 레이스 중엔 초당 10번 (박치기가 맞게) */ && t - lastSend < IDLE_MS) return; // 가만히 있을 땐 50초에 한 번(공용)
   lastSend = t;
   // 모두에게(공용 채널): 50초마다 · 층을 옮겼을 때 · 누가 새로 들어왔을 때 → 접속자 목록 · 층 표시용. 나머지 움직임은 같은 층에만
   if (player.floor !== lastSent.floor || t - lastAll > IDLE_MS) all = true;
@@ -1312,7 +1316,7 @@ function updatePeers(dt) {
     let gx = p.tx, gz = p.tz, gr = p.tr;
     const b = p.buf || [];
     if (b.length) {
-      const rt = performance.now() / 1000 - 0.45;
+      const rt = performance.now() / 1000 - (p.rp !== undefined ? 0.15 : 0.45); /* 🏁 달리는 사람은 덜 늦게 그림 (박치기) */
       if (rt <= b[0].t) { gx = b[0].x; gz = b[0].z; gr = b[0].ry; }
       else if (rt >= b[b.length - 1].t) {
         // 새 소식이 늦으면 잠깐(최대 0.3초)만 같은 방향으로 이어 가고 멈춤

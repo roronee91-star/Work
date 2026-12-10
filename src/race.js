@@ -147,7 +147,7 @@ export function createRaceTrack(colliders) {
 // ---- 레이스 진행 ----
 export function createRace(api) {
   const { $, me, peers } = api;
-  const st = { lobby: new Map(), startAt: 0, racers: [], fin: [], running: false, mine: false, phase: 'idle', prog: 0, hint: -1, lastS: 0, v: 0, boost: 0, mult: 2, star: 0, slip: 0, item: null, kick: null, endAt: 0, resultShown: false, gave: false };
+  const st = { lobby: new Map(), startAt: 0, racers: [], fin: [], running: false, mine: false, phase: 'idle', prog: 0, hint: -1, lastS: 0, v: 0, boost: 0, mult: 2, star: 0, slip: 0, item: null, kick: null, endAt: 0, resultShown: false, gave: false, kx: 0, kz: 0, spin: 0, hits: 0, got: 0, cool: new Map() };
   const nanas = new Map(); // id → { x, z, mesh }
   function addNana(id, x, z) { if (nanas.has(id)) return; const m = nanaMesh.clone(); m.position.set(x, GY + 0.16, z); NANA.add(m); nanas.set(id, { x, z, mesh: m }); }
   function dropNana(id) { const n = nanas.get(id); if (!n) return; NANA.remove(n.mesh); nanas.delete(id); }
@@ -200,6 +200,9 @@ export function createRace(api) {
       if (e.id === me.id && st.mine) quit(true);
     } else if (e.k === 'nana' && typeof e.id === 'string' && isFinite(e.x) && isFinite(e.z)) { addNana(e.id, +e.x, +e.z);
     } else if (e.k === 'nanaHit' && typeof e.id === 'string') { dropNana(e.id); if (e.who && e.who !== me.name) api.sys(`🍌 ${String(e.who).slice(0, 16)}님이 바나나를 밟았어요!`);
+    } else if (e.k === 'bump' && typeof e.to === 'string') { // 💥 박치기: 구경하는 사람도 불꽃이 보임
+      if (isFinite(e.x) && isFinite(e.z) && api.player().floor === 0 && !(st.mine && e.from === me.id)) api.spark?.(+e.x, GY + 0.8, +e.z, 3);
+      if (e.to === me.id && st.mine && st.phase === 'run') gotHit(e);
     } else if (e.k === 'fin' && st.running) {
       if (!st.fin.find((f) => f.id === e.id)) {
         st.fin.push({ id: e.id, name: e.name, ms: e.ms });
@@ -218,6 +221,8 @@ export function createRace(api) {
     if (idx < 0) return;
     st.go = st.startAt + RACE.count * 1000;
     st.mine = true; st.phase = 'count'; st.prog = 0; st.v = 0; st.boost = 0; st.mult = 2; st.star = 0; st.slip = 0; st.item = null; st.gave = false; clearNanas();
+    st.kx = st.kz = st.spin = 0; st.hits = st.got = 0; st.cool.clear();
+    api.sys('💥 달리다 부딪히면 박치기! 더 빠른 쪽이 상대를 날려 버려요. ⤒ 점프(컴퓨터는 스페이스)로 피하거나, 위에서 밟으면 상대가 납작해져요.');
     st.kick = api.ownKick() || 'kickblack';
     const p = api.player();
     p.floor !== 0 && api.toFloor0();
@@ -251,7 +256,7 @@ export function createRace(api) {
   function showResult() {
     const r = st.myResult; if (!r) return;
     const rows = st.racers.map((x) => ({ ...x, f: st.fin.find((f) => f.id === x.id) })).sort((a, b) => (a.f ? a.f.ms : 1e12) - (b.f ? b.f.ms : 1e12));
-    $('raceResult').innerHTML = `<b>${r.many ? `${r.place}등!` : '완주!'} ${fmt(r.ms)}</b>${r.pb ? '<span>🎉 내 최고 기록!</span>' : ''}<em>${r.g ? `+${won(r.g)}` : '오늘 상금 한도에 닿았어요'}</em>`
+    $('raceResult').innerHTML = `<b>${r.many ? `${r.place}등!` : '완주!'} ${fmt(r.ms)}</b>${r.pb ? '<span>🎉 내 최고 기록!</span>' : ''}<span>💥 박치기 ${st.hits}번 · 맞음 ${st.got}번</span><em>${r.g ? `+${won(r.g)}` : '오늘 상금 한도에 닿았어요'}</em>`
       + `<ol>${rows.map((x) => `<li class="${x.id === me.id ? 'me' : ''}">${esc(x.name)}<small>${x.f ? fmt(x.f.ms) : x.left ? '나감' : '달리는 중…'}</small></li>`).join('')}</ol><button type="button" id="raceBack">회사로 돌아가기</button>`;
     $('raceResult').hidden = false;
     $('raceBack').onclick = () => { $('raceResult').hidden = true; quit(true); };
@@ -301,10 +306,13 @@ export function createRace(api) {
     if (st.boost <= 0) st.item = null;
     const mult = st.slip > 0 ? 0.35 : st.boost > 0 ? st.mult : 1;
     if (st.slip > 0) p.ry += dt * 9; // 🍌 빙글빙글
+    if (st.spin > 0) { st.spin -= dt; p.ry += dt * 14; } // 💥 박치기 맞고 빙글
+    const av = api.avatar?.(), air = !!av && av.jy - av.ground > 0.25; // ⤒ 점프 중
     const vmax = VMAX * mult * (mag > 0.05 ? Math.max(0.35, mag) : 0);
     st.v += Math.max(-ACC * (st.slip > 0 ? 3 : 1.4) * dt, Math.min(ACC * dt * (st.boost > 0 ? st.mult : 1), vmax - st.v));
     const ox = p.x, oz = p.z;
     p.x += Math.sin(p.ry) * st.v * dt; p.z += Math.cos(p.ry) * st.v * dt;
+    if (st.kx || st.kz) { p.x += st.kx * dt; p.z += st.kz * dt; const kd = Math.pow(0.03, dt); st.kx *= kd; st.kz *= kd; if (Math.hypot(st.kx, st.kz) < 0.05) st.kx = st.kz = 0; } // 💥 튕겨 나감
     // 도로 밖으로 못 나가게 (벽에 닿으면 속도가 줄어듦)
     let pr = project(p.x, p.z, st.hint);
     if (Math.abs(pr.lat) > RACE.half) {
@@ -315,10 +323,23 @@ export function createRace(api) {
     st.hint = pr.i;
     let ds = pr.s - st.lastS; if (ds > LINE.L / 2) ds -= LINE.L; if (ds < -LINE.L / 2) ds += LINE.L;
     st.prog += ds; st.lastS = pr.s;
+    // 💥 박치기 (12-10, 사용자: '그냥 부딪히면 · 최대한 박 터지게'): 보이는 자리 기준, 더 빠른 쪽이 박는 사람
+    for (const r of st.racers) {
+      if (r.id === me.id || r.left || st.fin.find((f) => f.id === r.id)) continue;
+      const q = peers.get(r.id); if (!q || q.rp === undefined || (q.floor || 0) !== 0 || !isFinite(q.x)) continue;
+      const qa = q.av, qAir = !!qa && qa.jy - qa.ground > 0.25;
+      const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
+      if (d > 1.25 || d < 1e-3) continue;
+      const nx = dx / d, nz = dz / d, cd = st.cool.get(r.id) || 0;
+      if (air && !qAir) { if (av.vy < 1 && t > cd) { st.cool.set(r.id, t + 900); hit(r, q, p, nx, nz, 'stomp'); av.vy = 6.5; } continue; } // 🦶 위에서 밟기 → 나는 다시 튀어 오름
+      if (air || qAir) continue; // 점프로 피함
+      const push = (1.25 - d) * 0.6; p.x -= nx * push; p.z -= nz * push; // 겹치지 않게 내 쪽을 밀어 냄
+      if (t > cd && st.v + 0.8 >= (q.sp || 0)) { st.cool.set(r.id, t + 700); hit(r, q, p, nx, nz, 'bump'); }
+    }
     // 🎁 아이템 상자 먹기 → 3초 동안 2배
     for (const it of ITEMS) if (t >= it.back && Math.hypot(p.x - it.x, p.z - it.z) < 1.3) { it.back = t + ITEM_BACK * 1000; useItem(pickItem(), p); st.flash = t; break; }
     // 🍌 바나나 밟기 (내가 떨군 건 2초 동안은 안 밟힘 · 무적 별이면 튕겨 냄)
-    for (const [id, n] of nanas) if (Math.hypot(p.x - n.x, p.z - n.z) < 1.1 && !(id.startsWith(me.id + ':') && t - +id.split(':')[1] < 2000)) {
+    for (const [id, n] of nanas) if (!air && Math.hypot(p.x - n.x, p.z - n.z) < 1.1 && !(id.startsWith(me.id + ':') && t - +id.split(':')[1] < 2000)) {
       const e = { t: 'race', k: 'nanaHit', id, who: me.name }; api.send(e); dropNana(id);
       if (st.star > 0) { pop('⭐', '무적! 바나나를 튕겨 냈어요'); break; }
       st.slip = SLIP_T; st.boost = 0; st.item = null; st.v *= 0.4; api.beep(300, 0.3); pop('🍌', '미끄덩~!'); break;
@@ -331,6 +352,29 @@ export function createRace(api) {
     if (st.prog >= RACE.laps * LINE.L) finish();
     hud(t);
     return Math.hypot(p.x - ox, p.z - oz);
+  }
+  function hit(r, q, p, nx, nz, kind) {
+    const pow = kind === 'stomp' ? 2 : Math.max(0.7, Math.min(2.6, st.v / 11)) * (st.star > 0 ? 1.8 : 1);
+    const x = +((p.x + q.x) / 2).toFixed(1), z = +((p.z + q.z) / 2).toFixed(1);
+    api.send({ t: 'race', k: 'bump', to: r.id, from: me.id, who: me.name, nx: +nx.toFixed(2), nz: +nz.toFixed(2), pow: +pow.toFixed(2), kind, x, z });
+    st.hits++;
+    if (kind === 'bump' && st.star <= 0) { st.v *= 0.82; st.kx -= nx * 2; st.kz -= nz * 2; } // 박은 쪽도 살짝 덜컹
+    api.spark?.(x, GY + 0.8, z, kind === 'stomp' ? 6 : 4); api.shake?.(0.12 * pow); api.beep(kind === 'stomp' ? 200 : 150, 0.2);
+    pop(kind === 'stomp' ? '🦶' : '💥', kind === 'stomp' ? `${r.name}님을 밟았어요!` : `쾅! ${r.name}님한테 박치기!`);
+  }
+  function gotHit(e) {
+    const pow = Math.max(0.5, Math.min(4.7, +e.pow || 1)), nx = +e.nx || 0, nz = +e.nz || 0, who = String(e.who || '').slice(0, 16);
+    if (st.star > 0) { // ⭐ 무적이면 되받아침
+      pop('⭐', `무적! ${who}님을 튕겨 냈어요`);
+      if (e.kind !== 'bounce') api.send({ t: 'race', k: 'bump', to: e.from, from: me.id, who: me.name, nx: -nx, nz: -nz, pow: Math.min(3, pow * 1.3), kind: 'bounce', x: e.x, z: e.z });
+      return;
+    }
+    if (now() < (st.guard || 0)) return; // 맞은 뒤 0.6초는 또 안 맞음 (연달아 날아가지 않게)
+    st.guard = now() + 600;
+    st.got++; st.boost = 0; st.item = null;
+    if (e.kind === 'stomp') { st.v *= 0.15; st.spin = 1.3; pop('🫓', `${who}님한테 밟혔어요! 납작~`); }
+    else { st.kx += nx * 7 * pow; st.kz += nz * 7 * pow; { const k = Math.hypot(st.kx, st.kz); if (k > 16) { st.kx *= 16 / k; st.kz *= 16 / k; } } st.v *= Math.max(0.25, 0.7 - 0.15 * pow); st.spin = 0.35 * pow; pop('💥', e.kind === 'bounce' ? `${who}님의 무적 별에 튕겼어요!` : `${who}님한테 박치기 당했어요!`); }
+    api.shake?.(0.2 * pow); api.beep(110, 0.3);
   }
   // 🎁 무작위 아이템: 순위에 따라 확률이 달라짐 (pos 0 = 1등 · 1 = 꼴찌)
   function pickItem() {
@@ -365,12 +409,13 @@ export function createRace(api) {
     $('raceSpeed').classList.toggle('star', st.star > 0); $('raceSpeed').classList.toggle('fast', st.boost > 0 && st.mult >= 3);
     const lap = Math.min(RACE.laps, Math.max(1, Math.floor(st.prog / LINE.L) + 1));
     const ms = st.phase === 'done' && st.myResult ? st.myResult.ms : Math.max(0, t - st.go);
-    el.innerHTML = `🏁 <b>${lap}/${RACE.laps}</b>바퀴 · <b>${rank()}</b>/${st.racers.length}위 · ${fmt(ms)}${st.slip > 0 ? ' · <b class="boost">🍌 미끄덩!</b>' : st.boost > 0 && st.item ? ` · <b class="boost">${st.item.icon} ${st.item.mult}배 속도!</b>` : ''}`;
+    el.innerHTML = `🏁 <b>${lap}/${RACE.laps}</b>바퀴 · <b>${rank()}</b>/${st.racers.length}위 · ${fmt(ms)}${st.hits ? ` · 💥${st.hits}` : ''}${st.spin > 0 ? ' · <b class="boost">💫 빙글!</b>' : ''}${st.slip > 0 ? ' · <b class="boost">🍌 미끄덩!</b>' : st.boost > 0 && st.item ? ` · <b class="boost">${st.item.icon} ${st.item.mult}배 속도!</b>` : ''}`;
   }
   $('raceQuit').onclick = () => { if (confirm('레이스를 그만두고 회사로 돌아갈까요?')) quit(); };
   return {
     join, leave, onEvent, tick, drive, quit, announce,
     get driving() { return st.mine; },
+    get canJump() { return st.mine && st.phase === 'run'; },
     get kick() { return st.mine ? st.kick : null; },
     get progress() { return st.mine ? +st.prog.toFixed(1) : undefined; },
     get running() { return st.running; },
