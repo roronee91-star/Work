@@ -519,7 +519,12 @@ export function createRace(api) {
       const q = pr.p, hw = q.w / 2 - 0.35, walled = q.rail === true || q.kind === 'ramp' || q.kind === 'gap';
       const wr = walled || q.rail === 'out' ? hw : Infinity, wl = walled ? hw : Infinity;
       const over = pr.lat > wr ? pr.lat - wr : pr.lat < -wl ? pr.lat + wl : 0;
-      if (over) { p.x -= q.tz * over; p.z += q.tx * over; if (st.star <= 0) st.v *= Math.pow(0.2, dt); pr = skyProject(P, p.x, feet, p.z, pr.i); }
+      if (over) {
+        p.x -= q.tz * over; p.z += q.tx * over; if (st.star <= 0) st.v *= Math.pow(0.55, dt);
+        /* 벽을 긁으면 길 방향으로 살짝 돌려 미끄러지게 (덜컹덜컹 부딪히지 않게) */
+        const th = Math.atan2(q.tx, q.tz); let d = th - p.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 1.4) p.ry += d * Math.min(1, dt * 6);
+        pr = skyProject(P, p.x, feet, p.z, pr.i);
+      }
     }
     st.hint = pr.i;
     let g = skyGround(pr, p.x, p.z, S.marks.steps);
@@ -532,7 +537,7 @@ export function createRace(api) {
     if (g !== null && pr.p.kind !== 'gap') st.launched = false;
     st.lastKind = pr.p.kind;
     // 내리막에서 붕 뜨지 않게 길에 붙임 (날아가는 중 · 내가 점프한 중엔 그대로)
-    if (g !== null && av && !st.launched && av.vy <= 0 && av.jy > g && av.jy - g < 0.9 && g < st.groundH) av.jy = g;
+    if (g !== null && av && !st.launched && av.vy <= 0 && av.jy > g && av.jy - g < 0.9) { av.jy = g; av.vy = 0; } /* 바로 전까지 길 위였으면 계속 붙어 감 */
     st.groundH = g !== null ? g : pr.p.y - 80;
     // 체크포인트: 안전한 길 위를 지나면 기억 (점프대 · 하늘 다리 · 지름길 발판은 제외)
     if (g !== null && !air && Math.abs(pr.lat) < pr.p.w / 2 && !['ramp', 'bridge', 'gap'].includes(pr.p.kind) && pr.i > st.cp) st.cp = pr.i;

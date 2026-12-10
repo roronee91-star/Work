@@ -1243,7 +1243,7 @@ function sendState(force = false, all = false) {
   if (player.floor !== lastSent.floor || t - lastAll > IDLE_MS) all = true;
   if (all) lastAll = t;
   lastSent = { x: player.x, z: player.z, ry: player.ry, floor: player.floor };
-  net.sendState({ id: me.id, name: me.name, color: me.color, g: me.gender, lk: me.look, ac: (me.acc || []).join(','), jt: me.jt, dv: me.dev, floor: player.floor, x: +player.x.toFixed(2), z: +player.z.toFixed(2), ry: +player.ry.toFixed(2), sp: +player.speed.toFixed(1), zone: player.zone, st: player.sit ? player.sit.h : ride.mine && sleigh ? sleigh.seatH : 0, bx: game.on ? game.booth.i : -1, pc: game.pc, wk: player.working ? 1 : 0, ms: player.sit?.massage ? 1 : 0, jc: player.jc || 0, dl: duel.active ? 1 : 0, sc: duel.swings, lv: duel.level, tt: duel.loser ? 1 : 0, hy: myAvatar ? +myAvatar.ground.toFixed(2) : 0, kb: myAvatar?.kickId || '', rp: race.progress, dn: myAvatar?.danceId || 0 }, all);
+  net.sendState({ id: me.id, name: me.name, color: me.color, g: me.gender, lk: me.look, ac: (me.acc || []).join(','), jt: me.jt, dv: me.dev, floor: player.floor, x: +player.x.toFixed(2), z: +player.z.toFixed(2), ry: +player.ry.toFixed(2), sp: +player.speed.toFixed(1), zone: player.zone, st: player.sit ? player.sit.h : ride.mine && sleigh ? sleigh.seatH : 0, bx: game.on ? game.booth.i : -1, pc: game.pc, wk: player.working ? 1 : 0, ms: player.sit?.massage ? 1 : 0, jc: player.jc || 0, dl: duel.active ? 1 : 0, sc: duel.swings, lv: duel.level, tt: duel.loser ? 1 : 0, hy: myAvatar ? +myAvatar.ground.toFixed(2) : 0, kb: myAvatar?.kickId || '', rp: race.progress, dn: myAvatar?.danceId || 0, ay: race.sky && myAvatar ? +myAvatar.jy.toFixed(2) : undefined }, all);
 }
 
 function onState(p) {
@@ -1278,7 +1278,7 @@ function onState(p) {
   // 받은 위치를 시간과 함께 모아 두고, 조금 늦게(0.45초) 그 사이를 부드럽게 이어 그림
   const tnow = performance.now() / 1000;
   if ((p.floor || 0) !== peer.floor || !peer.buf) { peer.x = p.x; peer.z = p.z; peer.ry = p.ry; peer.buf = []; }
-  peer.buf.push({ t: tnow, x: p.x, z: p.z, ry: p.ry });
+  peer.buf.push({ t: tnow, x: p.x, z: p.z, ry: p.ry, y: Number.isFinite(p.ay) ? p.ay : null, g: +p.hy || 0 }); /* ☁️ 하늘 코스: 높이도 같이 이어서 그림 */
   if (peer.buf.length > 8) peer.buf.shift();
   Object.assign(peer, { tx: p.x, tz: p.z, tr: p.ry, sp: p.sp || 0, zone: p.zone, floor: p.floor || 0 });
   peer.av.setSit(!!p.st, +p.st || 0);
@@ -1296,6 +1296,7 @@ function onState(p) {
   if (peer.jc !== undefined && (p.jc || 0) > peer.jc) peer.av.jump();
   peer.jc = p.jc || 0;
   peer.av.ground = +p.hy || 0;
+  if (!Number.isFinite(p.ay) && peer.av.jy - peer.av.ground > 20) { peer.av.jy = peer.av.ground; peer.av.vy = 0; } /* 하늘에서 돌아오면 바로 땅으로 */
   peer.av.setKick(p.kb || null);
   peer.rp = p.rp;
   peer.av.setDance(p.dn || 0);
@@ -1314,7 +1315,8 @@ function removePeer(id, quiet = false) {
 function updatePeers(dt) {
   for (const p of peers.values()) {
     if (p.tx === undefined) continue;
-    let gx = p.tx, gz = p.tz, gr = p.tr;
+    let gx = p.tx, gz = p.tz, gr = p.tr, gy = null, gg = 0;
+    { const L = p.buf?.[p.buf.length - 1]; if (L && L.y !== null) { gy = L.y; gg = L.g; } }
     const b = p.buf || [];
     if (b.length) {
       const rt = performance.now() / 1000 - (p.rp !== undefined ? 0.15 : 0.45); /* 🏁 달리는 사람은 덜 늦게 그림 (박치기) */
@@ -1331,6 +1333,7 @@ function updatePeers(dt) {
         for (let i = 0; i < b.length - 1; i++) if (rt >= b[i].t && rt <= b[i + 1].t) {
           const u = (rt - b[i].t) / Math.max(1e-3, b[i + 1].t - b[i].t);
           gx = b[i].x + (b[i + 1].x - b[i].x) * u; gz = b[i].z + (b[i + 1].z - b[i].z) * u; gr = lerpAngle(b[i].ry, b[i + 1].ry, u);
+          if (b[i].y !== null && b[i + 1].y !== null) { gy = b[i].y + (b[i + 1].y - b[i].y) * u; gg = b[i].g + (b[i + 1].g - b[i].g) * u; }
           break;
         }
       }
@@ -1342,6 +1345,10 @@ function updatePeers(dt) {
     p.x += (gx - p.x) * k; p.z += (gz - p.z) * k;
     p.ry = lerpAngle(p.ry, gr, Math.min(1, dt * 10));
     p.sp = dt > 0 ? Math.hypot(p.x - ox, p.z - oz) / dt : 0;
+    if (gy !== null) { /* ☁️ 하늘 코스: 받은 높이를 이어 그림 (뚝뚝 끊기지 않게) */
+      const av = p.av; if (Math.abs(gy - av.jy) > 6) av.jy = gy; else av.jy += (gy - av.jy) * Math.min(1, dt * 14);
+      av.ground = Math.min(av.jy, gg); av.vy = 0;
+    }
     placeAvatar(p.av, p);
     p.av.root.visible = mode !== 'office' || p.floor === player.floor;
     p.av.animate(dt, p.sp, now);

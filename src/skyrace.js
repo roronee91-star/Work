@@ -201,13 +201,19 @@ export function skyProject(P, x, y, z, hint = -1) {
   const i0 = hint >= 0 ? Math.max(0, hint - 80) : 0, i1 = hint >= 0 ? Math.min(n - 1, hint + 80) : n - 1;
   for (let i = i0; i <= i1; i++) { const p = P[i], d = (x - p.x) ** 2 + (z - p.z) ** 2 + ((y - p.y) * 1.5) ** 2; if (d < best) { best = d; bi = i; } }
   const p = P[bi], lat = (x - p.x) * p.tz - (z - p.z) * p.tx; /* + = 오른쪽(바깥) */
-  return { i: bi, s: p.s, lat, p };
+  return { i: bi, s: p.s, lat, p, P };
 }
 export const skyAt = (P, s) => P[Math.max(0, Math.min(P.length - 1, Math.round(s / STEP)))];
 // 발밑 높이: 길 위면 길(기울기 포함), 지름길 발판 위면 발판, 아니면 허공(null)
 export function skyGround(pr, x, z, steps) {
   const p = pr.p;
-  if (p.kind !== 'gap' && Math.abs(pr.lat) <= p.w / 2 + 0.1) return p.y + Math.sin(p.bank) * pr.lat;
+  if (p.kind !== 'gap' && Math.abs(pr.lat) <= p.w / 2 + 0.1) {
+    /* 점 사이(0.5m)를 이어서 높이를 매끄럽게 (계단처럼 두두둑 하지 않게) */
+    const P = pr.P, i = pr.i, a = (x - p.x) * p.tx + (z - p.z) * p.tz, q = P && P[a >= 0 ? i + 1 : i - 1];
+    let y = p.y, bank = p.bank;
+    if (q && q.kind !== 'gap') { const u = Math.min(1, Math.abs(a) / STEP); y += (q.y - p.y) * u; bank += (q.bank - p.bank) * u; }
+    return y + Math.sin(bank) * pr.lat;
+  }
   for (const st of steps) if (Math.abs(x - st.x) < st.r && Math.abs(z - st.z) < st.r) return st.y;
   return null;
 }
