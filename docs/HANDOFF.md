@@ -7,7 +7,7 @@
 - **꺼 둔 것**: 🏘 부동산 분양 · 🛋 가구점(config `estate: false`, 다시 켜지 말 것) · ⛄ 눈싸움(config `snowfight: false`, 12-08) · 🎄 대형 트리(눈사람 마당으로 바뀜).
 - **기간 한정**: 👑 공주 · 왕자 50% 할인은 **12-11 0시(KST)에 저절로 끝남**(royal_sale.sql + shop.js `SALE_END`). 예전 지갑 되찾기는 12/4에 닫힘.
 - **사용자가 Supabase에서 실행 완료한 SQL**: security.sql · snow50k.sql · security_patch1.sql · menswear.sql · estate.sql · furniture.sql · snowman.sql · restore_items_1127.sql · work_bonus.sql · restore_all_1127.sql · punch.sql · snowman_move.sql · birthday.sql · items_1204.sql · stock10m.sql · royal.sql · royal_sale.sql · punch_prize.sql · punch_prize_pay.sql · punch_cap.sql · 담이 70만 원 환불(인라인).
-- **실행 확인 못 한 SQL**: blessing.sql(덕담 — 사이트에서 보내기 되면 된 것) · restore_xmas_1130.sql · restore_money_1130.sql · restore_kim_1130.sql(김아무개 산타) · check_items_1127.sql(읽기 전용).
+- **실행 확인 못 한 SQL**: aura.sql(오라 가격) · blessing.sql(덕담 — 사이트에서 보내기 되면 된 것) · restore_xmas_1130.sql · restore_money_1130.sql · restore_kim_1130.sql(김아무개 산타) · check_items_1127.sql(읽기 전용).
 - **남은 것 / 지켜볼 것**: 샌드백 매크로 의심 1등이 나오면 점수 지우는 SQL 만들어 주기. 덕담 1위 상금(+2만)이 실제로 들어가는지. 시급 2배는 '일하기 중'을 화면이 알려 주는 값이라 서버가 확인 못 함.
 - **SQL 붙여 넣기 주의**: `insert into wallet_ledger`가 들어간 SQL은 RLS 경고 → 'Run and enable RLS'를 누르면 `)`가 붙어 오류. 돈 넣는 SQL은 update + stocks 표시 키로. 휴대폰 편집기가 끝에 `)`를 더 붙이기도 함.
 - **배포 습관**: `python3 tools/stamp.py` → `node --input-type=module --check < 파일` → 작업 브랜치 push → `git push origin HEAD:main`. SQL은 사용자에게 붙여 넣기용 내용 또는 raw 링크로.
@@ -474,3 +474,9 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
   - 로컬 Postgres 확인: 합치기(777,000 + 3,000 = 780,000 · 아이템 합집합 · 주식 10+10주 평균 1,500) · 남의 이름 거절 · 틀린 키 거절 · 관리자 옮기기.
 - 사이트: main.js `saveProfile`(async) → 이름이 바뀌면 `money.rename` 먼저. 'taken'이면 '다른 분의 지갑이 있어서 쓸 수 없어요'. 함수가 없으면(SQL 실행 전) 예전처럼. 같은 이름 충돌로 강제 이름 바꾸기(forcedRename) 때는 옮기지 않음.
 - 결투 레벨(duel_stats) · 샌드백 순위 · 덕담은 안 옮김.
+
+## 🌌 오라 2종 (12-10, 사용자: '몸에 고오오오 하는 어두운 기운 · 밝은 기운' → '10만 원 · 일할 때만')
+- 부티크 cat 'aura'(칸 '🌌 오라'), 새 slot 'aura': darkaura(🌑 어둠의 오라) · lightaura(✨ 빛의 오라), 각 100,000원. 서버 가격 **docs/aura.sql**(사용자 실행 필요 — 실행 전엔 못 삼).
+- avatar.js `auraModel`: 불꽃 윤곽 껍질(LatheGeometry + 그림 계산 무늬) 2겹 · 올라가는 알갱이(Points) · 발밑 원판+고리. 어둠은 보통 섞기(낮에도 어둡게), 빛은 더하기 섞기. 시간은 onBeforeRender `auraTick`.
+- **💻 일하기 중에만 보임**: `syncAura()` — setWorking · attachAcc 때 `working || auraAlways`. 다른 사람은 상태 `wk`로 같이 보임. 부티크 입어보기 · 확인 그림은 `auraAlways = true`.
+- 확인 그림: `tools/check/aura.html`(?night=1, ?work=1). 소식 '2026-12-10o'.
