@@ -66,6 +66,31 @@ const PADS = [140, 254, 368, 30].map((s) => at(s)); // ⚡ 부스터 발판 (곧
 const ITEMS = [];
 for (const s0 of [100, 214, 328, 432]) for (const lat of [-4.2, 0, 4.2]) { const p = at(s0); ITEMS.push({ x: p.x + p.tz * lat, z: p.z - p.tx * lat, back: 0 }); }
 
+// 🚧 장애물 (12-10, 사용자: '장애물도 좀 있어서 피해 다녀야지') — 모두 같은 자리(코스 거리 s · 옆 lat), 움직이는 문은 시계 기준이라 모두 같이 움직임
+// 부딪히면 튕겨 나가며 느려짐 · ⤒ 점프로 넘을 수 있음(높이 h) · ⭐ 무적이면 그냥 통과 · 🛢 기름은 밟으면 미끄덩
+const OB_KIND = {
+  barrel: { icon: '🛢️', name: '드럼통', r: 0.45, h: 1.0 },
+  tires: { icon: '🛞', name: '타이어 더미', r: 0.55, h: 0.7 },
+  bale: { icon: '🌾', name: '건초 더미', r: 0.65, h: 0.9 },
+  barrier: { icon: '🚧', name: '바리케이드', r: 0.45, h: 0.9, wide: 3 },
+  gate: { icon: '🚧', name: '움직이는 바리케이드', r: 0.45, h: 0.9, wide: 3, move: 4.6 },
+  oil: { icon: '🛢️', name: '기름 웅덩이', r: 1.3, oil: true },
+};
+const OBST = [
+  [40, 'oil', 3], [420, 'barrier', -4], [422, 'tires', 3],
+  [78, 'barrel', -3], [78, 'barrel', 3], [88, 'barrier', 0], [118, 'tires', -4.5], [118, 'bale', 1.5], [126, 'oil', -1.5], [151, 'gate', 0, 0],
+  [192, 'barrel', -5], [192, 'barrel', -1.5], [193, 'barrel', 2], [202, 'oil', 4], [228, 'gate', 0, 2], [238, 'barrier', -3.5], [244, 'tires', 3.5], [264, 'bale', -2], [264, 'bale', 4.5],
+  [306, 'barrier', 3.5], [306, 'barrel', -3], [316, 'oil', 0], [342, 'gate', 0, 4], [352, 'bale', -4.5], [352, 'tires', 0.5], [353, 'barrel', 5], [378, 'barrel', -2], [378, 'barrel', 2],
+].map(([s, k, lat, ph = 0]) => { const p = at(s), K = OB_KIND[k]; return { ...K, k, lat, ph, p, x: p.x + p.tz * lat, z: p.z - p.tx * lat }; });
+const obLat = (o, ts) => (o.move ? o.lat + Math.sin(ts * 1.1 + o.ph) * o.move : o.lat);
+function obCircles(o, ts) { // 부딪힘 원들 (바리케이드는 길을 가로질러 원 3개)
+  if (!o.wide) return [{ x: o.x, z: o.z, r: o.r }];
+  const L = obLat(o, ts), out = [];
+  for (const d of [-1, 0, 1]) { const l = L + d * (o.wide / 2 - o.r); out.push({ x: o.p.x + o.p.tz * l, z: o.p.z - o.p.tx * l, r: o.r }); }
+  return out;
+}
+const OBS = new THREE.Group(); OBS.visible = false; // 레이스 중에만 보임 (평소엔 자동차가 다니는 길)
+
 // ---- 코스 꾸미기: 출발 아치 · 체크무늬 선 · 부스터 발판 · 모서리 고깔 · 정문 옆 출발대 ----
 export function createRaceTrack(colliders) {
   const group = new THREE.Group(), { A, R } = RACE, y = GY + 0.02;
@@ -140,8 +165,27 @@ export function createRaceTrack(colliders) {
   board.position.set(K.x, GY + 1.75, K.z); board.rotation.y = Math.PI; group.add(board);
   const back = board.clone(); back.rotation.y = 0; back.position.z += 0.01; group.add(back);
   colliders.push({ x1: K.x - 0.8, z1: K.z - 0.1, x2: K.x + 0.8, z2: K.z + 0.1, tall: true });
+  // 🚧 장애물 모양
+  {
+    const red = new THREE.MeshStandardMaterial({ color: 0xd8342c, roughness: 0.45, metalness: 0.3 }), wht = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.5 });
+    const rub = new THREE.MeshStandardMaterial({ color: 0x1c1c20, roughness: 0.85 }), hay = new THREE.MeshStandardMaterial({ color: 0xe2b84a, roughness: 0.95 });
+    const stripe = canvasTex(256, 64, (ctx, w, h) => { for (let i = -2; i < 12; i++) { ctx.fillStyle = i % 2 ? '#f4f4f4' : '#e23a2e'; ctx.beginPath(); ctx.moveTo(i * 28, h); ctx.lineTo(i * 28 + 28, h); ctx.lineTo(i * 28 + 60, 0); ctx.lineTo(i * 28 + 32, 0); ctx.fill(); } });
+    const barMat = new THREE.MeshStandardMaterial({ map: stripe, roughness: 0.5, emissive: 0x220000 });
+    const oilMat = new THREE.MeshStandardMaterial({ color: 0x0c0a12, roughness: 0.05, metalness: 0.6, transparent: true, opacity: 0.88, depthWrite: false });
+    for (const o of OBST) {
+      const g = new THREE.Group(); g.position.set(o.x, GY, o.z); g.rotation.y = Math.atan2(o.p.tx, o.p.tz); o.mesh = g; OBS.add(g);
+      const m = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const k = new THREE.Mesh(geo, mat); k.position.set(x, y, z); k.rotation.set(rx, ry, rz); g.add(k); return k; };
+      if (o.k === 'barrel') { m(new THREE.CylinderGeometry(0.42, 0.42, 1.0, 18), red, 0, 0.5, 0); for (const y of [0.3, 0.7]) m(new THREE.CylinderGeometry(0.435, 0.435, 0.08, 18), wht, 0, y, 0); }
+      else if (o.k === 'tires') for (let i = 0; i < 3; i++) m(new THREE.TorusGeometry(0.4, 0.15, 10, 20), rub, 0, 0.12 + i * 0.22, 0, Math.PI / 2, 0, 0);
+      else if (o.k === 'bale') m(new THREE.CylinderGeometry(0.55, 0.55, 1.2, 18), hay, 0, 0.55, 0, 0, 0, Math.PI / 2);
+      else if (o.k === 'oil') { const d = m(new THREE.CircleGeometry(1.3, 24), oilMat, 0, 0.03, 0, -Math.PI / 2); d.scale.set(1, 0.75, 1); }
+      else { m(new THREE.BoxGeometry(o.wide, 0.45, 0.22), barMat, 0, 0.62, 0); for (const e of [-1, 1]) { m(new THREE.BoxGeometry(0.1, 0.62, 0.1), wht, e * (o.wide / 2 - 0.25), 0.31, 0); m(new THREE.BoxGeometry(0.12, 0.06, 0.7), wht, e * (o.wide / 2 - 0.25), 0.03, 0); }
+        if (o.move) for (const e of [-1, 1]) { const lamp = m(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.4, 0.2) }), e * (o.wide / 2 - 0.25), 0.95, 0); lamp.userData.blink = e; } }
+    }
+  }
+  group.add(OBS);
   group.add(NANA);
-  return { group, update(t) { for (const n of NANA.children) n.rotation.y = t * 1.5; for (const p of pads) p.children[1].material.color.setScalar(1.3 + Math.sin(t * 6) * 0.4); boxes.forEach((b, i) => { const it = ITEMS[i]; b.visible = Date.now() >= it.back; b.rotation.set(0.5, t * 2 + i, 0.3); b.position.y = GY + 0.9 + Math.sin(t * 3 + i) * 0.12; }); } };
+  return { group, update(t) { if (OBS.visible) { const ts = Date.now() / 1000; for (const o of OBST) if (o.move) { const l = obLat(o, ts); o.mesh.position.set(o.p.x + o.p.tz * l, GY, o.p.z - o.p.tx * l); o.mesh.children.forEach((c) => { if (c.userData.blink) c.visible = Math.sin(t * 8) * c.userData.blink > 0; }); } } for (const n of NANA.children) n.rotation.y = t * 1.5; for (const p of pads) p.children[1].material.color.setScalar(1.3 + Math.sin(t * 6) * 0.4); boxes.forEach((b, i) => { const it = ITEMS[i]; b.visible = Date.now() >= it.back; b.rotation.set(0.5, t * 2 + i, 0.3); b.position.y = GY + 0.9 + Math.sin(t * 3 + i) * 0.12; }); } };
 }
 
 // ---- 레이스 진행 ----
@@ -221,8 +265,8 @@ export function createRace(api) {
     if (idx < 0) return;
     st.go = st.startAt + RACE.count * 1000;
     st.mine = true; st.phase = 'count'; st.prog = 0; st.v = 0; st.boost = 0; st.mult = 2; st.star = 0; st.slip = 0; st.item = null; st.gave = false; clearNanas();
-    st.kx = st.kz = st.spin = 0; st.hits = st.got = 0; st.cool.clear();
-    api.sys('💥 달리다 부딪히면 박치기! 더 빠른 쪽이 상대를 날려 버려요. ⤒ 점프(컴퓨터는 스페이스)로 피하거나, 위에서 밟으면 상대가 납작해져요.');
+    st.kx = st.kz = st.spin = 0; st.hits = st.got = 0; st.cool.clear(); st.crash = 0;
+    api.sys('🚧 길 곳곳에 드럼통 · 바리케이드 · 기름 웅덩이가 있어요! 피하거나 점프로 넘어가요. 💥 달리다 부딪히면 박치기! 더 빠른 쪽이 상대를 날려 버려요. ⤒ 점프(컴퓨터는 스페이스)로 피하거나, 위에서 밟으면 상대가 납작해져요.');
     st.kick = api.ownKick() || 'kickblack';
     const p = api.player();
     p.floor !== 0 && api.toFloor0();
@@ -256,7 +300,7 @@ export function createRace(api) {
   function showResult() {
     const r = st.myResult; if (!r) return;
     const rows = st.racers.map((x) => ({ ...x, f: st.fin.find((f) => f.id === x.id) })).sort((a, b) => (a.f ? a.f.ms : 1e12) - (b.f ? b.f.ms : 1e12));
-    $('raceResult').innerHTML = `<b>${r.many ? `${r.place}등!` : '완주!'} ${fmt(r.ms)}</b>${r.pb ? '<span>🎉 내 최고 기록!</span>' : ''}<span>💥 박치기 ${st.hits}번 · 맞음 ${st.got}번</span><em>${r.g ? `+${won(r.g)}` : '오늘 상금 한도에 닿았어요'}</em>`
+    $('raceResult').innerHTML = `<b>${r.many ? `${r.place}등!` : '완주!'} ${fmt(r.ms)}</b>${r.pb ? '<span>🎉 내 최고 기록!</span>' : ''}<span>💥 박치기 ${st.hits}번 · 맞음 ${st.got}번 · 🚧 장애물 쾅 ${st.crash || 0}번</span><em>${r.g ? `+${won(r.g)}` : '오늘 상금 한도에 닿았어요'}</em>`
       + `<ol>${rows.map((x) => `<li class="${x.id === me.id ? 'me' : ''}">${esc(x.name)}<small>${x.f ? fmt(x.f.ms) : x.left ? '나감' : '달리는 중…'}</small></li>`).join('')}</ol><button type="button" id="raceBack">회사로 돌아가기</button>`;
     $('raceResult').hidden = false;
     $('raceBack').onclick = () => { $('raceResult').hidden = true; quit(true); };
@@ -265,6 +309,7 @@ export function createRace(api) {
   // 매 프레임 (모든 화면): 모집 → 출발 · 끝 판단
   function tick() {
     const t = now();
+    OBS.visible = st.running || st.mine;
     if (!st.running && st.startAt && t >= st.startAt) { if (st.lobby.size) begin(); else st.startAt = 0; }
     if (st.running) {
       const active = st.racers.filter((r) => !r.left && !st.fin.find((f) => f.id === r.id));
@@ -323,6 +368,30 @@ export function createRace(api) {
     st.hint = pr.i;
     let ds = pr.s - st.lastS; if (ds > LINE.L / 2) ds -= LINE.L; if (ds < -LINE.L / 2) ds += LINE.L;
     st.prog += ds; st.lastS = pr.s;
+    // 🚧 장애물 (점프로 넘기 · ⭐ 무적이면 통과)
+    { const ts = t / 1000, jh = av ? av.jy - av.ground : 0;
+      for (const o of OBST) {
+        if (o.oil) {
+          if (!air && st.star <= 0 && t > (st.oilAt || 0) && Math.hypot(p.x - o.x, p.z - o.z) < o.r) { st.oilAt = t + 1800; st.slip = 1.1; st.v *= 0.6; st.boost = 0; st.item = null; api.beep(260, 0.25); pop('🛢️', '기름 웅덩이! 미끄덩~'); }
+          continue;
+        }
+        if (jh > o.h * 0.6) continue; // 넘어감
+        for (const c of obCircles(o, ts)) {
+          const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), R = c.r + 0.35;
+          if (d >= R) continue;
+          const nx = d > 1e-3 ? dx / d : -Math.sin(p.ry), nz = d > 1e-3 ? dz / d : -Math.cos(p.ry);
+          if (st.star > 0) { if (t > (st.obAt || 0)) { st.obAt = t + 600; api.spark?.(c.x, GY + 0.7, c.z, 3); pop('⭐', `무적! ${o.name}을(를) 뚫고 지나가요`); } break; }
+          p.x = c.x + nx * R; p.z = c.z + nz * R; // 밖으로 밀어 냄
+          if (t > (st.obAt || 0)) {
+            st.obAt = t + 500; const sp = st.v;
+            st.v *= 0.3; st.kx += nx * (3 + sp * 0.35); st.kz += nz * (3 + sp * 0.35); st.spin = Math.min(0.6, sp / 30); if (sp > 8) { st.boost = 0; st.item = null; }
+            api.shake?.(0.08 + sp / 120); api.beep(120, 0.2); if (sp > 5) api.spark?.(c.x, GY + 0.7, c.z, 3);
+            pop(o.icon, `쾅! ${o.name}에 부딪혔어요`); st.crash = (st.crash || 0) + 1;
+          }
+          break;
+        }
+      }
+    }
     // 💥 박치기 (12-10, 사용자: '그냥 부딪히면 · 최대한 박 터지게'): 보이는 자리 기준, 더 빠른 쪽이 박는 사람
     for (const r of st.racers) {
       if (r.id === me.id || r.left || st.fin.find((f) => f.id === r.id)) continue;
