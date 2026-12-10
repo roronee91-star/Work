@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.js", "three/addons/": "../../vendor/three/addons/" } }</script>
+<style>body{margin:0;background:#000;overflow:hidden}#cap{position:fixed;left:18px;top:14px;color:#fff;font:800 26px system-ui,"Noto Sans KR",sans-serif;text-shadow:0 2px 8px #0008}</style></head><body><div id="cap"></div>
+<script type="module">
+// 12-10 ☁️ 하늘 코스 미리보기: ?shot=0~4
+import * as THREE from 'three';
+import { buildSkyCourse } from '../../src/skyrace.js';
+import { Avatar } from '../../src/avatar.js';
+const q = new URLSearchParams(location.search), SHOT = +(q.get('shot') || 0);
+const W = innerWidth, H = innerHeight;
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(W, H); r.setPixelRatio(devicePixelRatio); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const scene = new THREE.Scene();
+{ const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#3f7bff'); gr.addColorStop(0.55, '#8fc4ff'); gr.addColorStop(1, '#ffd9ef'); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t; }
+scene.fog = new THREE.Fog(0xcfe2ff, 200, 700);
+scene.add(new THREE.HemisphereLight(0xdfeeff, 0x9b8cff, 1.3));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.4); sun.position.set(60, 120, 40); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -160, right: 160, top: 160, bottom: -160, far: 400 }); scene.add(sun);
+const { group, P, marks } = buildSkyCourse(); scene.add(group);
+const box = new THREE.Box3(); for (const p of P) box.expandByPoint(new THREE.Vector3(p.x, p.y, p.z)); const C = box.getCenter(new THREE.Vector3()); console.log('BOX', JSON.stringify(box));
+const rider = (p, look, h = 0, lat = 0, kick = 'kickblack') => { const a = new Avatar('', ['#ff5fa8', '#4f8cff', '#ffb300', '#6bd36b'][look % 4], look % 2 ? 'f' : 'm', `${look % 2}${look % 8}${look % 5}${look % 2}0`); a.label.visible = false; a.setKick(kick); a.root.position.set(p.x + p.tz * lat, p.y + h, p.z - p.tx * lat); a.root.rotation.y = Math.atan2(p.tx, p.tz) + Math.PI; a.animate(0.016, 10, 1); scene.add(a.root); return a; };
+const at = (s) => P[Math.min(P.length - 1, Math.max(0, Math.round(s / 0.5)))];
+const sOf = (kind, u = 0.5) => { const l = P.filter((p) => p.kind === kind); return l[Math.floor(l.length * u)].s; };
+// 사람들 (크기 비교용)
+rider(at(18), 0, 0, -2); rider(at(18), 1, 0, 0); rider(at(18), 2, 0, 2);
+const gaps = P.filter((p) => p.kind === 'gap'), big = gaps.slice(Math.floor(gaps.length / 2));
+const bigMid = marks.hoops[1].p; rider(bigMid, 3, 0.4);
+rider(at(sOf('bridge', 0.35)), 1);
+rider(at(sOf('spiral', 0.62)), 2);
+const cam = new THREE.PerspectiveCamera(50, W / H, 0.3, 1200);
+const shots = [
+  ['☁️ 하늘 코스 전체', () => { cam.position.set(C.x + 70, box.max.y + 85, C.z + 125); cam.lookAt(C.x - 4, C.y - 4, C.z + 6); }],
+  ['🌀 나선 탑 — 두 바퀴 돌며 24m 올라가요', () => { const sp = marks.spiral; cam.position.set(sp.x + 46, sp.y0 + 20, sp.z + 40); cam.lookAt(sp.x, sp.y0 + 11, sp.z); }],
+  ['🌉 난간 없는 출렁 하늘 다리 — 떨어지면 체크포인트로', () => { const p = at(sOf('bridge', 0.28)), q2 = at(sOf('bridge', 0.5)); cam.position.set(p.x - p.tx * 6 + p.tz * 2.5, p.y + 3.6, p.z - p.tz * 6 - p.tx * 2.5); cam.lookAt(q2.x, q2.y + 0.5, q2.z); }],
+  ['🛹 급강하 → 점프대 → 구름 구멍 넘어 큰 점프 (링 통과)', () => { const p = bigMid; cam.position.set(p.x + p.tz * 34 - p.tx * 4, p.y + 7, p.z - p.tx * 34 - p.tz * 4); cam.lookAt(p.x - p.tx * 6, p.y - 3, p.z - p.tz * 6); }],
+  ['⤴ 기울어진 커브 + 안쪽 발판 지름길 → 결승', () => { const p = at(sOf('bank', 0.5)), e = P[P.length - 1]; cam.position.set(p.x * 0.4 + e.x * 0.6 + 30, p.y + 26, p.z * 0.4 + e.z * 0.6 + 34); cam.lookAt((p.x + e.x) / 2, p.y, (p.z + e.z) / 2); }],
+];
+const [cap, set] = shots[SHOT] || shots[0]; set(); document.getElementById('cap').textContent = cap;
+r.render(scene, cam); setTimeout(() => { r.render(scene, cam); window.done = true; }, 300);
+</script></body></html>
