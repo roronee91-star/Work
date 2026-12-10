@@ -63,11 +63,13 @@ export function createPunchRank({ supa, money, me, board, send, onFloor2, sys })
   function update(dt) {
     if (flash > 0) { flash = Math.max(0, flash - dt / 8); acc += dt; if (acc > 0.25 || flash === 0) { acc = 0; draw(); } }
     const t = performance.now();
-    if (kstDay() !== day || (onFloor2() && t - lastFetch > 60000)) fetchList();
+    if (kstDay() !== day) { fetchList(); setTimeout(claim, 3000); } /* 자정이 지나면 켜 둔 화면에서도 상금 받기 */
+    else if (onFloor2() && t - lastFetch > 60000) fetchList();
+    if (t - (update.lastClaim || 0) > 600000) { update.lastClaim = t; if (t > 30000) claim(); } /* 10분마다 한 번 더 확인 */
   }
   // 🏆 이벤트 날이 끝난 뒤 1등이 들어오면 상금 받기 (서버가 한 번만 줌)
   async function claim() {
-    if (!serverOk || !money?.server || kstDay() <= PRIZE_FROM) return;
+    if (!supa || !money?.server || kstDay() <= PRIZE_FROM) return;
     try {
       const c0 = money.cash(), row = await money.call('punch_prize_claim');
       const dc = (row?.cash ?? c0) - c0;

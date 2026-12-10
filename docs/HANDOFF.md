@@ -438,3 +438,4 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 - 서버 **docs/blessing.sql**: blessings(day, from, to, text · 하루 한 사람 한 개) · blessing_likes(누구나 읽기). `blessing_add`(자기 자신 X, +30,000) · `blessing_like`(오늘 것만, 내 것 X, 한 번) · `blessing_top(day)`(추천 1개 이상 1위, 같으면 먼저 쓴 것) · `blessing_prize_claim`(지난날 1위 작성자 +20,000, stocks.__bprize). wallet_ledger insert 없음.
 - `src/blessing.js`: 들어오고 다른 창이 3초 이상 없을 때 오늘 안 썼으면 #blessModal(쓰기 탭). 위쪽 🙏 덕담 버튼(#btnBless, 안 썼으면 '+3만'). 받는 사람 고르기 = 접속자 + wallets 최근 80명 datalist. 👍 오늘의 덕담 탭(1위 🏆). 이벤트 {t:'bless'}로 받는 사람 알림 · 목록 새로고침.
 - 정문 대형 세로 현수막(12-09 '옥상에서 3층까지'): 5.6×8.4m, 옥상 난간 16.2m에서 아래로, z HZ+0.32, 캔버스 1200×1800 `drawBlessBanner`(어제 1위, 없으면 '오늘의 덕담을 남겨 주세요'). 날짜 바뀌면 다시 그림.
+- 12-10 '1등이 20만 원 못 받았대' → 원인 추정: 자정 전부터 화면을 켜 둔 채였거나(들어올 때 한 번만 확인) 순위 목록 실패 때 serverOk가 꺼져 claim이 건너뜀 → punch.js: 날짜 바뀌면 · 10분마다 claim, serverOk 대신 supa로 판단. 밀린 상금은 **docs/punch_prize_pay.sql**(같은 __pprize 표시, 두 번 실행해도 한 번만).
