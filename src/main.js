@@ -703,7 +703,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (game.on) {
-    if (['Space', 'KeyE', 'KeyJ', 'KeyF'].includes(e.code)) { e.preventDefault(); if (!e.repeat) punch(e.timeStamp); }
+    if (['Space', 'KeyE', 'KeyJ', 'KeyF'].includes(e.code)) { e.preventDefault(); if (!e.repeat && punch(e.timeStamp, e)) game.down['k' + e.code] = e.timeStamp; }
     if (e.code === 'Escape') quitGame();
     return;
   }
@@ -718,7 +718,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Space') { e.preventDefault(); doJump(); }
   if (e.code === 'Escape') closeModals();
 });
-addEventListener('keyup', (e) => { keys.delete(e.code); heldAtOpen.delete(e.code); });
+addEventListener('keyup', (e) => { holdEnd('k' + e.code, e); keys.delete(e.code); heldAtOpen.delete(e.code); });
 addEventListener('blur', () => keys.clear());
 
 const pointers = new Map();
@@ -1560,7 +1560,7 @@ try { best = +localStorage.getItem('work-punch-best') || 0; } catch {}
 function startGame(b) {
   clearTarget();
   if (player.sit) standUp();
-  Object.assign(game, { on: true, booth: b, phase: 'count', t: 3, score: 0, hits: 0, combo: 1, maxCombo: 1, last: 0, beepAt: 4, tap: 0, gaps: [] });
+  Object.assign(game, { on: true, booth: b, phase: 'count', t: 3, score: 0, hits: 0, combo: 1, maxCombo: 1, last: 0, beepAt: 4, tap: 0, gaps: [], holds: [], pos: [], down: {} });
   player.x = b.spot.x; player.z = b.spot.z; player.ry = Math.PI / 2;
   cam.yaw = -0.75; cam.pitch = 0.2; cam.dist = 2.2; // 부스 앞 비스듬히에서 사람과 샌드백이 함께 보이게
   myAvatar.setBoxing(true);
@@ -1570,10 +1570,11 @@ function startGame(b) {
   $('btnJump').hidden = true;
   sendState(true);
 }
-function punch(ts = performance.now()) {
-  if (!game.on || game.phase !== 'play') return;
+function punch(ts = performance.now(), ev) {
+  if (!game.on || game.phase !== 'play') return false;
+  if (ev && !ev.isTrusted) return false; /* 프로그램이 만들어 낸 가짜 클릭 · 키는 무시 */
   /* 🤖 자동 클릭 막기: 1초에 25번(0.04초 간격)보다 빠른 펀치는 무시 · 간격은 판 끝에 리듬 검사 */
-  if (game.tap && ts - game.tap < 40) return;
+  if (game.tap && ts - game.tap < 40) return false;
   if (game.tap) game.gaps.push(ts - game.tap);
   game.tap = ts;
   const since = now - game.last;
@@ -1595,6 +1596,7 @@ function punch(ts = performance.now()) {
   $('gFloat').appendChild(f);
   setTimeout(() => f.remove(), 700);
   if (performance.now() - lastSend > 250) sendState(true);
+  return true;
 }
 function updateGame(dt) {
   if (game.phase === 'count') {
@@ -1612,22 +1614,27 @@ function updateGame(dt) {
   }
 }
 /* 사람 손은 간격이 들쭉날쭉, 프로그램은 거의 똑같음 → 간격의 흔들림(표준편차/평균)이 6% 아래면 자동 클릭으로 봄 */
-function looksLikeBot(g) {
-  if (g.length < 30) return false;
+function spread(g) {
   const m = g.reduce((a, b) => a + b, 0) / g.length;
-  const sd = Math.sqrt(g.reduce((a, b) => a + (b - m) ** 2, 0) / g.length);
-  return sd / m < 0.06;
+  return { m, sd: Math.sqrt(g.reduce((a, b) => a + (b - m) ** 2, 0) / g.length) };
+}
+/* 매크로 찾기 3가지 (30번 넘게 친 판만): ① 치는 간격이 거의 똑같음 ② 누르고 있는 시간이 거의 똑같음 ③ 화면의 같은 점만 계속 누름 */
+function looksLikeBot({ gaps, holds, pos }) {
+  if (gaps.length >= 30) { const { m, sd } = spread(gaps); if (sd / m < 0.06) return true; }
+  if (holds.length >= 30) { const { m, sd } = spread(holds); if (sd < 2 || sd / m < 0.04) return true; }
+  if (pos.length >= 30 && new Set(pos).size <= 2) return true;
+  return false;
 }
 function endGame() {
   game.phase = 'result';
-  const bot = looksLikeBot(game.gaps);
+  const bot = looksLikeBot(game);
   const newBest = !bot && game.score > best;
   if (newBest) { best = game.score; try { localStorage.setItem('work-punch-best', String(best)); } catch {} }
   $('gBig').hidden = true; $('gPunch').hidden = true; $('gResult').hidden = false;
   $('gResText').innerHTML = `<b>${game.score}점</b> · ${game.hits}번 펀치 · 최대 콤보 x${game.maxCombo.toFixed(1)}<br>${newBest ? '🎉 내 최고 기록!' : `내 최고 기록 ${best}점`}`;
   playBeep(523, 0.15); setTimeout(() => playBeep(784, 0.3), 160);
   const m = { id: me.id, name: me.name, color: me.color, text: `🥊 ${game.booth.i + 1}번 부스 샌드백 ${game.score}점!${newBest ? ' (최고 기록)' : ''}`, scope: 'all', ts: Date.now() };
-  if (bot) { $('gResText').innerHTML += '<br>🤖 치는 간격이 기계처럼 일정해서 오늘의 순위엔 안 올라가요'; return; }
+  if (bot) { $('gResText').innerHTML += '<br>🤖 매크로(자동 클릭)로 보여서 오늘의 순위엔 안 올라가요'; return; }
   net?.sendChat(m); showChat(m);
   punchRank.submit(game.score); // 🥊 오늘의 순위에 올리기 (새 1등이면 모두에게 알림)
 }
@@ -1640,7 +1647,18 @@ function quitGame() {
   cam.dist = 3.4;
   sendState(true);
 }
-$('gPunch').addEventListener('pointerdown', (e) => { e.preventDefault(); punch(e.timeStamp); });
+$('gPunch').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (punch(e.timeStamp, e)) { game.down['p' + e.pointerId] = e.timeStamp; game.pos.push(`${Math.round(e.clientX)},${Math.round(e.clientY)}`); }
+});
+addEventListener('pointerup', (e) => holdEnd('p' + e.pointerId, e));
+/* 누르고 있던 시간 모으기 (사람은 매번 다르고, 매크로는 거의 똑같음) */
+function holdEnd(k, e) {
+  const d = game.down?.[k];
+  if (d == null) return;
+  delete game.down[k];
+  if (game.phase === 'play' && e.isTrusted) game.holds.push(e.timeStamp - d);
+}
 $('gAgain').onclick = () => startGame(game.booth);
 $('gQuit').onclick = quitGame;
 $('gClose').onclick = quitGame;
