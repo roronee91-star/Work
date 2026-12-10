@@ -1,9 +1,11 @@
-// ☁️ 하늘 코스 (12-10 미리보기, 사용자: '점프도 뛰고 높이 올라가기도 하는 복잡한 맵') — 아직 레이스에 연결 안 함
+// ☁️ 하늘 코스 (12-10, 사용자: '점프도 뛰고 높이 올라가기도 하는 복잡한 맵' → 미리보기 보고 '만들어봐')
+// 정문 앞 광장 오른쪽 '☁️ 하늘 코스' 칸에서 참가 → 회사 하늘 높이(SKY.y) 떠 있는 코스를 한 번 쭉 달림. 레이스 진행은 race.js(course 'sky')
 // 하늘에 떠 있는 출발섬 → 점프 → 나선 탑(두 바퀴 올라감) → 난간 없는 하늘 다리(출렁) → 급강하 → 큰 점프(구름 구멍) → 기울어진 커브(안쪽은 발판 지름길) → 결승섬
 // 코스는 '거북이'처럼 길이 · 회전 · 높이 변화를 이어 붙여 0.5m 간격 점(x, y, z, 방향, 폭, 기울기, 종류)으로 만든다.
 import * as THREE from 'three';
 
 const STEP = 0.5;
+export const SKY = { x: 80, y: 160, z: -60 }; /* 코스 출발점 (회사 북쪽 하늘 높이) */
 // 구간: len(m) · turn(왼쪽 +, 라디안) · dy(높이 변화) · y(u)→ 높이 모양 · w(폭) · bank(기울기) · kind
 const SEGS = [
   { kind: 'start', len: 24, w: 10, rail: 1, island: 1 },
@@ -21,28 +23,26 @@ const SEGS = [
   { kind: 'ramp', len: 8, w: 6, dy: 2.8, y: (u) => u * u },
   { kind: 'gap', len: 24, dy: -5, hoop: 1, big: 1 },
   { len: 20, w: 10, rail: 1, island: 1, items: [0.6] },
-  { kind: 'bank', len: 69.1, turn: Math.PI, w: 8, bank: 0.32, rail: 1 },
+  { kind: 'bank', len: 69.1, turn: Math.PI, w: 8, bank: 0.32, rail: 'out' }, /* 안쪽은 난간 없음 → 발판 지름길 */
   { len: 30, w: 9, rail: 1, pads: [0.4] },
   { kind: 'finish', len: 14, w: 10, rail: 1, island: 1 },
 ];
 
 export function skyLine() {
-  const P = []; let x = 0, y = 0, z = 0, h = 0, s = 0;
-  const marks = { pads: [], items: [], hoops: [], islands: [], spiral: null, bankTurn: null };
+  const P = []; let x = SKY.x, y = SKY.y, z = SKY.z, h = 0, s = 0;
+  const marks = { pads: [], items: [], hoops: [], islands: [], steps: [], spiral: null, bankTurn: null };
   for (const g of SEGS) {
     const n = Math.max(1, Math.round(g.len / STEP)), y0 = y, i0 = P.length, x0 = x, z0 = z, h0 = h;
     if (g.kind === 'spiral') { const r = g.len / Math.abs(g.turn), sg = Math.sign(g.turn); marks.spiral = { x: x + sg * Math.cos(h) * r, z: z + sg * Math.sin(h) * r, y0: y, y1: y + g.dy, r }; }
     if (g.kind === 'bank') marks.bankTurn = { i0, x0, z0, h0 };
     for (let k = 0; k < n; k++) {
       const u = k / n;
-      const dir = (k + 0.5) / n;
       const hh = h + (g.turn || 0) * (1 / n) * 0.5;
       const yy = y0 + (g.y ? (g.wave ? g.y(u) : g.y(u) * (g.dy || 0)) : (g.dy || 0) * u);
       const gy = g.kind === 'gap' ? y0 + (g.dy || 0) * u + Math.sin(u * Math.PI) * (g.big ? 6 : 3) : yy; /* 날아가는 길(보이지 않음) */
-      P.push({ x, y: gy, z, h: hh, w: g.w || 8, bank: g.bank || 0, kind: g.kind || 'road', rail: !!g.rail, s });
+      P.push({ x, y: gy, z, h: hh, w: g.w || 8, bank: g.bank || 0, kind: g.kind || 'road', rail: g.rail === 'out' ? 'out' : !!g.rail, s });
       h += (g.turn || 0) / n;
       x += Math.sin(h) * STEP; z -= Math.cos(h) * STEP; s += STEP;
-      void dir;
     }
     y = y0 + (g.dy || 0);
     const at = (u) => P[i0 + Math.min(n - 1, Math.floor(u * n))];
@@ -119,7 +119,7 @@ export function buildSkyCourse() {
   const postMat = new THREE.MeshStandardMaterial({ color: 0xf4f1ff, roughness: 0.4, metalness: 0.4 });
   let rr = [];
   const flushRail = () => {
-    if (rr.length > 3) for (const sd of [-1, 1]) {
+    if (rr.length > 3) for (const sd of rr[0].rail === 'out' ? [1] : [-1, 1]) {
       const pts = rr.filter((_, i) => i % 2 === 0 || i === rr.length - 1).map((p) => { const nx = p.tz, nz = -p.tx, hw = p.w / 2 - 0.15, by = Math.sin(p.bank) * hw * sd; return new THREE.Vector3(p.x + nx * hw * sd, p.y + by + 0.75, p.z + nz * hw * sd); });
       const curve = new THREE.CatmullRomCurve3(pts);
       group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, pts.length), 0.09, 6), railMat[sd > 0 ? 1 : 0]));
@@ -127,7 +127,7 @@ export function buildSkyCourse() {
     }
     rr = [];
   };
-  for (const p of P) { if (p.rail && p.kind !== 'gap') rr.push(p); else flushRail(); }
+  for (const p of P) { if (rr.length && rr[0].rail !== p.rail) flushRail(); if (p.rail && p.kind !== 'gap') rr.push(p); else flushRail(); }
   flushRail();
 
   // 떠 있는 섬: 풀 덮인 윗면 + 거꾸로 선 바위
@@ -156,7 +156,8 @@ export function buildSkyCourse() {
   const padMat = new THREE.MeshBasicMaterial({ map: tex(128, 128, (g, w, h) => { g.fillStyle = '#0bd3ff'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (const y of [10, 60]) { g.beginPath(); g.moveTo(w / 2, y); g.lineTo(w - 14, y + 40); g.lineTo(w - 34, y + 40); g.lineTo(w / 2, y + 18); g.lineTo(34, y + 40); g.lineTo(14, y + 40); g.fill(); } }), transparent: true, opacity: 0.95 });
   for (const p of marks.pads) { const m = new THREE.Mesh(new THREE.PlaneGeometry(3, 4), padMat); m.rotation.set(-Math.PI / 2, 0, -Math.atan2(p.tx, -p.tz)); m.position.set(p.x, p.y + 0.03, p.z); group.add(m); }
   const boxMat = new THREE.MeshStandardMaterial({ map: tex(128, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#ff6ad5'); gr.addColorStop(0.5, '#ffd36a'); gr.addColorStop(1, '#6ae6ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '900 96px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', w / 2, h / 2 + 4); }), emissive: 0x332244, transparent: true, opacity: 0.92 });
-  for (const p of marks.items) for (const lat of [-2.6, 0, 2.6]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), boxMat); b.position.set(p.x + p.tz * lat, p.y + 0.9, p.z - p.tx * lat); b.rotation.set(0.5, 0.6, 0.3); group.add(b); }
+  const boxes = [];
+  for (const p of marks.items) for (const lat of [-2.6, 0, 2.6]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), boxMat); b.position.set(p.x + p.tz * lat, p.y + 0.9, p.z - p.tx * lat); b.rotation.set(0.5, 0.6, 0.3); group.add(b); boxes.push({ x: b.position.x, y: p.y, z: b.position.z, by: b.position.y, mesh: b, back: 0 }); }
   const hoopMat = new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xffa800, emissiveIntensity: 0.8, metalness: 0.6, roughness: 0.3 });
   for (const { p: hp, big } of marks.hoops) { const r = big ? 4.2 : 3; const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.28, 10, 40), hoopMat); t.position.set(hp.x, hp.y + 1.2, hp.z); t.rotation.y = Math.atan2(hp.tx, hp.tz); group.add(t); }
 
@@ -175,7 +176,7 @@ export function buildSkyCourse() {
   if (bt) {
     const sx = bt.x0, sz = bt.z0, ex = bt.x1, ez = bt.z1, y0 = P[bt.i0].y;
     const pm = new THREE.MeshStandardMaterial({ color: 0xffe36a, emissive: 0xffb300, emissiveIntensity: 0.35, roughness: 0.4 });
-    for (const u of [0.2, 0.5, 0.8]) { const m = new THREE.Mesh(new THREE.BoxGeometry(5, 0.6, 5), pm); m.position.set(sx + (ex - sx) * u, y0 - 0.3 + Math.sin(u * Math.PI) * 1.5, sz + (ez - sz) * u); m.rotation.y = Math.atan2(ex - sx, ez - sz); group.add(m); }
+    for (const u of [0.2, 0.5, 0.8]) { const m = new THREE.Mesh(new THREE.BoxGeometry(5, 0.6, 5), pm); m.position.set(sx + (ex - sx) * u, y0 - 1.3 + Math.sin(u * Math.PI) * 0.4, sz + (ez - sz) * u); /* 기울어진 길 안쪽 끝(약 1.3m 낮음)에서 ⤒ 점프로 닿는 높이 */ m.rotation.y = Math.atan2(ex - sx, ez - sz); group.add(m); marks.steps.push({ x: m.position.x, y: m.position.y + 0.3, z: m.position.z, r: 2.9 }); }
     const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex('지름길 ⤴', '#ffb300', '#1d1f2b') })); sign.scale.set(8, 2, 1); sign.position.set(sx + (ex - sx) * 0.05, y0 + 4, sz + (ez - sz) * 0.05); group.add(sign);
   }
 
@@ -190,5 +191,23 @@ export function buildSkyCourse() {
     cl.position.set(c.x + cx, under ? box.min.y - 14 - rnd() * 22 : box.max.y + 4 + rnd() * 14, c.z + cz);
     cl.scale.setScalar(1 + rnd() * 1.6); group.add(cl);
   }
-  return { group, P, L, marks };
+  return { group, P, L, marks, boxes };
+}
+
+// ---- 레이스에서 쓰는 길 계산 ----
+// 가장 가까운 가운데 선 점(3D, 바로 전 자리 근처만 찾음 → 나선 탑 위아래 층이 섞이지 않음)
+export function skyProject(P, x, y, z, hint = -1) {
+  const n = P.length; let best = 1e18, bi = 0;
+  const i0 = hint >= 0 ? Math.max(0, hint - 80) : 0, i1 = hint >= 0 ? Math.min(n - 1, hint + 80) : n - 1;
+  for (let i = i0; i <= i1; i++) { const p = P[i], d = (x - p.x) ** 2 + (z - p.z) ** 2 + ((y - p.y) * 1.5) ** 2; if (d < best) { best = d; bi = i; } }
+  const p = P[bi], lat = (x - p.x) * p.tz - (z - p.z) * p.tx; /* + = 오른쪽(바깥) */
+  return { i: bi, s: p.s, lat, p };
+}
+export const skyAt = (P, s) => P[Math.max(0, Math.min(P.length - 1, Math.round(s / STEP)))];
+// 발밑 높이: 길 위면 길(기울기 포함), 지름길 발판 위면 발판, 아니면 허공(null)
+export function skyGround(pr, x, z, steps) {
+  const p = pr.p;
+  if (p.kind !== 'gap' && Math.abs(pr.lat) <= p.w / 2 + 0.1) return p.y + Math.sin(p.bank) * pr.lat;
+  for (const st of steps) if (Math.abs(x - st.x) < st.r && Math.abs(z - st.z) < st.r) return st.y;
+  return null;
 }

@@ -499,3 +499,10 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 - **docs/punch_prize_1210.sql**: `punch_prize_claim`에서 day ≥ '2026-12-10'이면 1등 30,000 · 2등 200,000 · 3등 10,000, 12-09는 예전(1등 20만). 사용자 실행 필요 — 실행 전에는 12-10 순위도 예전 금액으로 지급됨.
 - 전광판 머리띠 '🏆 2등 20만 · 1등 3만 · 3등 1만 원'(punchboard.js). 소식 '2026-12-10s'.
 - ✅ 12-10 사용자가 punch_prize_1210.sql 실행 완료.
+
+## ☁️ 킥보드 하늘 코스 (12-10, 사용자: '점프도 뛰고 막 높이 올라가는 복잡한 맵' → '만들어봐')
+- `src/skyrace.js`: 공중 코스(SKY 오프셋 x80 y160 z-60). SEGS 목록으로 길을 이어 붙임(start·road·ramp·gap·spiral·bridge·drop·bank·finish). `skyLine()` 점 목록 · `buildSkyCourse()` 메시 · `skyProject/skyAt/skyGround`.
+- `src/race.js`: `RACE.skyZone`(광장 레이스 칸 오른쪽) · `st.course`('road'|'sky'). 한 번에 한 코스만 모집/진행. 하늘이면 `skyDrive()`가 운전 담당: 바닥 높이 · 점프대→낭떠러지 발사 · 떨어지면(`p.y-7` 아래) 체크포인트(`st.cp`)로 복귀 + `falls`. 결과에 '떨어짐 N번'.
+- `src/main.js`: 하늘 레이스 중에는 카메라 벽 충돌 검사 생략(`race.sky`), 존 자동 참가가 코스 구분.
+- 미리보기 페이지: `tools/check/skyrace.html?shot=0..4`.
+- 자동 주행 테스트로 완주 확인(2분 16초, 낭떠러지 2번 넘음, 떨어짐 0, 오류 없음).

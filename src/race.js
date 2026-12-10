@@ -4,13 +4,19 @@
 // 자기 킥보드가 없으면 레이스 동안 기본 킥보드를 빌려 줌. 레이스 중엔 둘레 도로의 자동차를 통제(world.js).
 import * as THREE from 'three';
 import { canvasTex } from './building.js';
+import { buildSkyCourse, skyProject, skyAt, skyGround } from './skyrace.js';
 
 export const RACE = { A: 60, R: 14, half: 7.2, laps: 1, lobby: 15, count: 3, limit: 240,
   // 11-26 사용자: '물 위에 떠 있어 애매, 물 건너가서 모이게 + 네모 칸에 들어가면 참가' → 정문 개울 건너 앞 광장(부지 밖)에 참가 칸
   plaza: { x0: -8, x1: 8, z1: 42 },              // 1층에서 걸어 나갈 수 있는 정문 앞 광장 (부지 남쪽 끝 ~ z 42)
   zone: { x0: -3, x1: 3, z0: 35, z1: 40 },       // 🏁 참가 칸: 들어가면 참가, 출발 전에 나가면 취소
-  kiosk: { x: 0, z: 40.9 } };                    // 안내판 (칸 뒤)
+  kiosk: { x: 0, z: 40.9 },                      // 안내판 (칸 뒤)
+  skyZone: { x0: 3.9, x1: 7.6, z0: 35, z1: 40 } }; // ☁️ 하늘 코스 참가 칸 (12-10, 레이스 칸 오른쪽)
 export const inRaceZone = (f, x, z) => f === 0 && x > RACE.zone.x0 && x < RACE.zone.x1 && z > RACE.zone.z0 && z < RACE.zone.z1;
+export const inSkyZone = (f, x, z) => f === 0 && x > RACE.skyZone.x0 && x < RACE.skyZone.x1 && z > RACE.skyZone.z0 && z < RACE.skyZone.z1;
+// ☁️ 하늘 코스는 처음 탈 때 한 번만 만듦 (평소엔 안 그려서 가벼움)
+let SKYC = null, TRACK = null;
+function sky() { if (!SKYC) { SKYC = buildSkyCourse(); SKYC.group.visible = false; TRACK?.add(SKYC.group); } return SKYC; }
 const VMAX = 15, VBOOST = 30, ACC = 13, BOOST_T = 1.6, ITEM_T = 3, ITEM_BACK = 5; // 11-25 '너무 느리다' → 기본 15m/s, 부스터 발판은 2배(30m/s)
 // 🎁 12-07 '아이템이 다 2배라 재미없다' → 상자마다 무작위 아이템 (거북이 같은 꽝은 없음 — 사용자). 뒤처질수록 로켓 · 번개가, 1등일수록 바나나가 잘 나옴
 export const RACE_ITEMS = {
@@ -95,7 +101,7 @@ const OBS = new THREE.Group(); OBS.visible = false; // 레이스 중에만 보�
 
 // ---- 코스 꾸미기: 출발 아치 · 체크무늬 선 · 부스터 발판 · 모서리 고깔 · 정문 옆 출발대 ----
 export function createRaceTrack(colliders) {
-  const group = new THREE.Group(), { A, R } = RACE, y = GY + 0.02;
+  const group = new THREE.Group(), { A, R } = RACE, y = GY + 0.02; TRACK = group;
   const checker = (w, h, n) => canvasTex(w, h, (ctx) => { const c = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < Math.ceil(h / c); j++) { ctx.fillStyle = (i + j) % 2 ? '#111' : '#fff'; ctx.fillRect(i * c, j * c, c, c); } });
   // 출발/결승선
   const line = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 18), new THREE.MeshBasicMaterial({ map: checker(64, 720, 2) }));
@@ -153,6 +159,31 @@ export function createRaceTrack(colliders) {
       const c = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 12), new THREE.MeshStandardMaterial({ color: 0xff6a1a, roughness: 0.6 })); c.position.set(x, GY + 0.3, z); group.add(c);
     }
   }
+  // ☁️ 하늘 코스 참가 칸 + 안내판
+  {
+    const Z = RACE.skyZone, w = Z.x1 - Z.x0, d = Z.z1 - Z.z0;
+    const t = canvasTex(400, 540, (ctx, W, H) => {
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(80,140,255,0.5)'); g.addColorStop(1, 'rgba(255,170,220,0.5)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 16; ctx.setLineDash([30, 18]); ctx.strokeRect(8, 8, W - 16, H - 16);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '900 56px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('☁️ 하늘', W / 2, H / 2 - 70); ctx.fillText('코스', W / 2, H / 2);
+      ctx.font = '800 32px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('들어오면 참가!', W / 2, H / 2 + 80);
+    });
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+    pad.rotation.x = -Math.PI / 2; pad.rotation.z = Math.PI; pad.position.set((Z.x0 + Z.x1) / 2, GY + 0.015, (Z.z0 + Z.z1) / 2); group.add(pad);
+    const wood = new THREE.MeshStandardMaterial({ color: 0xf4f1ff, roughness: 0.4, metalness: 0.3 }), kx = (Z.x0 + Z.x1) / 2, kz = RACE.kiosk.z;
+    for (const e of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.0, 0.1), wood); p.position.set(kx + e * 0.7, GY + 1.0, kz); group.add(p); }
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.9), new THREE.MeshBasicMaterial({ map: canvasTex(512, 288, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3f7bff'); g.addColorStop(1, '#ff8fc8'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '900 54px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('☁️ 하늘 코스', w / 2, 80);
+      ctx.font = '700 28px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('나선 탑 · 하늘 다리 · 큰 점프', w / 2, 150);
+      ctx.fillText('떨어지면 체크포인트에서 다시!', w / 2, 200); ctx.fillText('앞의 칸에 들어오면 참가', w / 2, 250);
+    }) }));
+    board.position.set(kx, GY + 1.75, kz); board.rotation.y = Math.PI; group.add(board);
+    const back = board.clone(); back.rotation.y = 0; back.position.z += 0.01; group.add(back);
+    colliders.push({ x1: kx - 0.8, z1: kz - 0.1, x2: kx + 0.8, z2: kz + 0.1, tall: true });
+  }
   // 안내판 (참가 칸 뒤, 부지 쪽을 봄)
   const K = RACE.kiosk, wood = new THREE.MeshStandardMaterial({ color: 0x2a2d34, roughness: 0.5, metalness: 0.5 });
   for (const e of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.0, 0.1), wood); p.position.set(K.x + e * 0.7, GY + 1.0, K.z); group.add(p); }
@@ -201,15 +232,15 @@ export function createRaceTrack(colliders) {
   }
   group.add(OBS);
   group.add(NANA);
-  return { group, update(t) { if (OBS.visible) { const ts = Date.now() / 1000; for (const o of OBST) if (o.move) { const l = obLat(o, ts); o.mesh.position.set(o.p.x + o.p.tz * l, GY, o.p.z - o.p.tx * l); o.mesh.children.forEach((c) => { if (c.userData.blink) c.visible = Math.sin(t * 8) * c.userData.blink > 0; }); } } for (const n of NANA.children) n.rotation.y = t * 1.5; for (const p of pads) p.children[1].material.color.setScalar(1.3 + Math.sin(t * 6) * 0.4); boxes.forEach((b, i) => { const it = ITEMS[i]; b.visible = Date.now() >= it.back; b.rotation.set(0.5, t * 2 + i, 0.3); b.position.y = GY + 0.9 + Math.sin(t * 3 + i) * 0.12; }); } };
+  return { group, update(t) { if (OBS.visible) { const ts = Date.now() / 1000; for (const o of OBST) if (o.move) { const l = obLat(o, ts); o.mesh.position.set(o.p.x + o.p.tz * l, GY, o.p.z - o.p.tx * l); o.mesh.children.forEach((c) => { if (c.userData.blink) c.visible = Math.sin(t * 8) * c.userData.blink > 0; }); } } for (const n of NANA.children) n.rotation.y = t * 1.5; if (SKYC?.group.visible) { const tn = Date.now(); SKYC.boxes.forEach((b, i) => { b.mesh.visible = tn >= b.back; b.mesh.rotation.set(0.5, t * 2 + i, 0.3); b.mesh.position.y = b.by + Math.sin(t * 3 + i) * 0.12; }); } for (const p of pads) p.children[1].material.color.setScalar(1.3 + Math.sin(t * 6) * 0.4); boxes.forEach((b, i) => { const it = ITEMS[i]; b.visible = Date.now() >= it.back; b.rotation.set(0.5, t * 2 + i, 0.3); b.position.y = GY + 0.9 + Math.sin(t * 3 + i) * 0.12; }); } };
 }
 
 // ---- 레이스 진행 ----
 export function createRace(api) {
   const { $, me, peers } = api;
-  const st = { lobby: new Map(), startAt: 0, racers: [], fin: [], running: false, mine: false, phase: 'idle', prog: 0, hint: -1, lastS: 0, v: 0, boost: 0, mult: 2, star: 0, slip: 0, item: null, kick: null, endAt: 0, resultShown: false, gave: false, kx: 0, kz: 0, spin: 0, hits: 0, got: 0, cool: new Map() };
+  const st = { lobby: new Map(), startAt: 0, racers: [], fin: [], running: false, mine: false, phase: 'idle', prog: 0, hint: -1, lastS: 0, v: 0, boost: 0, mult: 2, star: 0, slip: 0, item: null, kick: null, endAt: 0, resultShown: false, gave: false, kx: 0, kz: 0, spin: 0, hits: 0, got: 0, cool: new Map(), course: 'road', falls: 0, cp: 0 };
   const nanas = new Map(); // id → { x, z, mesh }
-  function addNana(id, x, z) { if (nanas.has(id)) return; const m = nanaMesh.clone(); m.position.set(x, GY + 0.16, z); NANA.add(m); nanas.set(id, { x, z, mesh: m }); }
+  function addNana(id, x, z, y = GY) { if (nanas.has(id)) return; const m = nanaMesh.clone(); m.position.set(x, y + 0.16, z); NANA.add(m); nanas.set(id, { x, z, y, mesh: m }); }
   function dropNana(id) { const n = nanas.get(id); if (!n) return; NANA.remove(n.mesh); nanas.delete(id); }
   function clearNanas() { for (const id of [...nanas.keys()]) dropNana(id); }
   const now = () => Date.now();
@@ -230,13 +261,15 @@ export function createRace(api) {
   // 11-26 '상대가 안 움직여서 같이 하는 것 같지 않다': 나중에 사이트를 연 사람은 먼저 참가한 사람의 '참가' 신호를 못 받아
   // 각자 따로 15초를 세고 혼자 달렸음 → 누가 참가하면, 이미 칸에 있던 사람이 자기 참가를 한 번 더 알려서 출발 시각을 맞춤
   const answered = new Set();
-  function announce() { const m = st.lobby.get(me.id); if (m) api.send({ t: 'race', k: 'join', id: me.id, name: me.name, ts: m.ts, at: st.startAt }); }
+  function announce() { const m = st.lobby.get(me.id); if (m) api.send({ t: 'race', k: 'join', id: me.id, name: me.name, ts: m.ts, at: st.startAt, c: st.course }); }
+  const CNAME = (c) => (c === 'sky' ? '☁️ 하늘 코스' : '🏁 도로 코스');
 
-  function join() {
-    if (st.running) { api.toast('🏁 지금 레이스가 진행 중이에요. 끝나면 참가할 수 있어요!'); return; }
+  function join(course = 'road') {
+    if (st.running) { if (now() > (st.busyToast || 0)) { st.busyToast = now() + 5000; api.toast('🏁 지금 레이스가 진행 중이에요. 끝나면 참가할 수 있어요!'); } return; }
     if (inLobby()) { leave(); return; }
+    if (st.lobby.size && st.course !== course) { if (now() > (st.busyToast || 0)) { st.busyToast = now() + 5000; api.toast(`🏁 지금은 ${CNAME(st.course)} 참가자를 모으는 중이에요. 그 칸으로 와서 같이 달려요!`); } return; }
     const ts = now(), SLOT = RACE.lobby * 1000, at = st.startAt || Math.ceil((ts + 6000) / SLOT) * SLOT; // 시계 기준 15초 칸(최소 6초 대기): 모두 같은 시각에 출발
-    const e = { t: 'race', k: 'join', id: me.id, name: me.name, ts, at };
+    const e = { t: 'race', k: 'join', id: me.id, name: me.name, ts, at, c: course };
     api.send(e); onEvent(e);
   }
   function leave() {
@@ -246,22 +279,24 @@ export function createRace(api) {
   function onEvent(e) {
     if (!e || e.t !== 'race') return;
     if (e.k === 'join' && !st.running) {
+      const c = e.c === 'sky' ? 'sky' : 'road';
+      if (!st.lobby.size) st.course = c; else if (c !== st.course) return; /* 다른 코스 모집 중이면 무시 */
       if (e.id !== me.id && inLobby() && !answered.has(e.id)) { answered.add(e.id); announce(); } // 먼저 와 있던 나도 알려 줌
       if (st.lobby.has(e.id)) st.startAt = Math.min(st.startAt || e.at, e.at); // 출발 시각은 더 이른 쪽으로 맞춤
       if (!st.lobby.has(e.id)) {
         st.lobby.set(e.id, { name: e.name, ts: e.ts });
         st.startAt = st.startAt ? Math.min(st.startAt, e.at) : e.at;
-        if (e.id === me.id) api.sys(`🏁 레이스에 참가했어요! ${Math.ceil((st.startAt - now()) / 1000)}초 뒤 출발선으로 이동해요. (칸 밖으로 나가면 취소)`);
-        else api.sys(`🏁 ${e.name}님이 킥보드 레이스에 참가했어요! 정문 앞 광장의 🏁 네모 칸에 들어오면 같이 달려요 (${st.lobby.size}명)`);
+        if (e.id === me.id) api.sys(`${CNAME(st.course)} 레이스에 참가했어요! ${Math.ceil((st.startAt - now()) / 1000)}초 뒤 출발선으로 이동해요. (칸 밖으로 나가면 취소)`);
+        else api.sys(`🏁 ${e.name}님이 ${CNAME(st.course)} 킥보드 레이스에 참가했어요! 정문 앞 광장의 ${st.course === 'sky' ? '☁️ 하늘 코스' : '🏁'} 칸에 들어오면 같이 달려요 (${st.lobby.size}명)`);
       }
     } else if (e.k === 'leave') {
       if (st.lobby.delete(e.id) && !st.lobby.size) st.startAt = 0;
       const r = st.racers.find((x) => x.id === e.id); if (r) r.left = true;
       if (e.id === me.id && st.mine) quit(true);
-    } else if (e.k === 'nana' && typeof e.id === 'string' && isFinite(e.x) && isFinite(e.z)) { addNana(e.id, +e.x, +e.z);
+    } else if (e.k === 'nana' && typeof e.id === 'string' && isFinite(e.x) && isFinite(e.z)) { addNana(e.id, +e.x, +e.z, isFinite(e.y) ? +e.y : GY);
     } else if (e.k === 'nanaHit' && typeof e.id === 'string') { dropNana(e.id); if (e.who && e.who !== me.name) api.sys(`🍌 ${String(e.who).slice(0, 16)}님이 바나나를 밟았어요!`);
     } else if (e.k === 'bump' && typeof e.to === 'string') { // 💥 박치기: 구경하는 사람도 불꽃이 보임
-      if (isFinite(e.x) && isFinite(e.z) && api.player().floor === 0 && !(st.mine && e.from === me.id)) api.spark?.(+e.x, GY + 0.8, +e.z, 3);
+      if (isFinite(e.x) && isFinite(e.z) && api.player().floor === 0 && !(st.mine && e.from === me.id)) api.spark?.(+e.x, (isFinite(e.y) ? +e.y : GY) + 0.8, +e.z, 3);
       if (e.to === me.id && st.mine && st.phase === 'run') gotHit(e);
     } else if (e.k === 'fin' && st.running) {
       if (!st.fin.find((f) => f.id === e.id)) {
@@ -273,15 +308,17 @@ export function createRace(api) {
   }
 
   function begin() {
-    for (const [id, q] of peers) if (!st.lobby.has(id) && q.floor === 0 && q.x > RACE.zone.x0 && q.x < RACE.zone.x1 && q.z > RACE.zone.z0 && q.z < RACE.zone.z1) st.lobby.set(id, { name: q.name, ts: st.startAt }); // 신호를 놓쳐도 칸 안에 서 있던 사람은 같이
+    const Zn = st.course === 'sky' ? RACE.skyZone : RACE.zone;
+    for (const [id, q] of peers) if (!st.lobby.has(id) && q.floor === 0 && q.x > Zn.x0 && q.x < Zn.x1 && q.z > Zn.z0 && q.z < Zn.z1) st.lobby.set(id, { name: q.name, ts: st.startAt }); // 신호를 놓쳐도 칸 안에 서 있던 사람은 같이
     st.racers = [...st.lobby.entries()].sort((a, b) => a[1].ts - b[1].ts || (a[0] < b[0] ? -1 : 1)).map(([id, v]) => ({ id, name: v.name }));
     st.lobby.clear(); answered.clear(); clearNanas(); st.running = true; st.fin = []; st.endAt = st.startAt + (RACE.count + RACE.limit) * 1000; st.resultShown = false;
     const idx = st.racers.findIndex((r) => r.id === me.id);
-    api.sys(`🏁 킥보드 레이스 출발! ${st.racers.map((r) => r.name).join(' · ')}`);
+    api.sys(`${CNAME(st.course)} 킥보드 레이스 출발! ${st.racers.map((r) => r.name).join(' · ')}`);
     if (idx < 0) return;
     st.go = st.startAt + RACE.count * 1000;
     st.mine = true; st.phase = 'count'; st.prog = 0; st.v = 0; st.boost = 0; st.mult = 2; st.star = 0; st.slip = 0; st.item = null; st.gave = false; clearNanas();
-    st.kx = st.kz = st.spin = 0; st.hits = st.got = 0; st.cool.clear(); st.crash = 0; st.ramp = null; st.groundH = GY; st.flights = 0;
+    st.kx = st.kz = st.spin = 0; st.hits = st.got = 0; st.cool.clear(); st.crash = 0; st.ramp = null; st.groundH = GY; st.flights = 0; st.falls = 0; st.launched = false; st.lastKind = '';
+    if (st.course === 'sky') { skyBegin(idx); return; }
     api.sys('🚧 길 곳곳에 드럼통 · 바리케이드 · 기름 웅덩이가 있어요! 피하거나 점프로 넘어가요. 🛹 노란 점프대를 타면 하늘로 붕~ 💥 달리다 부딪히면 박치기! 더 빠른 쪽이 상대를 날려 버려요. ⤒ 점프(컴퓨터는 스페이스)로 피하거나, 위에서 밟으면 상대가 납작해져요.');
     st.kick = api.ownKick() || 'kickblack';
     const p = api.player();
@@ -289,6 +326,27 @@ export function createRace(api) {
     p.x = -2.5 - Math.floor(idx / 3) * 2.8; p.z = RACE.A + ((idx % 3) - 1) * 3.2; p.ry = Math.PI / 2;
     const pr = project(p.x, p.z); st.hint = pr.i; st.lastS = pr.s; st.prog = pr.s - LINE.L; // 출발선 뒤에서 시작
     api.cam.yaw = p.ry + Math.PI; api.cam.pitch = 0.2; api.cam.dist = 4.6;
+    api.changed();
+  }
+  // ☁️ 하늘 코스 출발: 출발섬 START 문 뒤에 3줄로
+  function skyBegin(idx) {
+    const S = sky(), P = S.P;
+    api.sys('☁️ 하늘 코스! 🛹 노란 점프대는 빠르게 타야 건너편까지 날아가요 · 🌀 나선 탑 · 🌉 난간 없는 하늘 다리 · ⤴ 커브 안쪽 노란 발판은 점프로 건너는 지름길! 떨어지면 마지막 체크포인트에서 다시 시작해요.');
+    st.kick = api.ownKick() || 'kickblack';
+    const p = api.player(); p.floor !== 0 && api.toFloor0();
+    const c = skyAt(P, Math.max(1.5, 9 - Math.floor(idx / 3) * 2.6)), lat = ((idx % 3) - 1) * 2.8;
+    p.x = c.x + c.tz * lat; p.z = c.z - c.tx * lat; p.ry = Math.atan2(c.tx, c.tz);
+    st.hint = Math.round(c.s / 0.5); st.cp = Math.round(12 / 0.5); st.prog = c.s; st.groundH = c.y;
+    const av = api.avatar?.(); if (av) { av.jy = c.y; av.vy = 0; av.ground = c.y; }
+    api.cam.yaw = p.ry + Math.PI; api.cam.pitch = 0.22; api.cam.dist = 4.8;
+    api.changed();
+  }
+  function skyRespawn(p, av) {
+    const P = sky().P, c = P[Math.min(st.cp, P.length - 1)];
+    p.x = c.x; p.z = c.z; p.ry = Math.atan2(c.tx, c.tz); st.hint = st.cp; st.groundH = c.y; st.v = 0; st.kx = st.kz = 0; st.spin = 0; st.boost = 0; st.item = null; st.launched = false; st.lastKind = c.kind;
+    if (av) { av.jy = c.y; av.vy = 0; av.ground = c.y; }
+    api.cam.yaw = p.ry + Math.PI; st.falls++;
+    api.beep(220, 0.35); pop('☁️', '앗, 떨어졌어요! 체크포인트에서 다시 출발');
     api.changed();
   }
   function finish() {
@@ -308,6 +366,7 @@ export function createRace(api) {
   function quit(silent = false) {
     if (!st.mine) return;
     st.mine = false; st.phase = 'idle';
+    { const av = api.avatar?.(); if (av) { av.jy = 0; av.vy = 0; av.ground = 0; } } /* ☁️ 하늘에서 돌아올 때 떨어지지 않게 */
     const p = api.player(); p.x = 0; p.z = 33; p.ry = 0; api.cam.yaw = Math.PI; api.cam.dist = 3.4; api.cam.pitch = 0.28; // 참가 칸 앞(광장)으로
     $('raceHud').hidden = true; $('raceCount').hidden = true; $('raceQuit').hidden = true; $('raceSpeed').hidden = true; if ($('raceItem')) $('raceItem').hidden = true;
     if (!silent) { const e = { t: 'race', k: 'leave', id: me.id, name: me.name }; api.send(e); }
@@ -316,7 +375,7 @@ export function createRace(api) {
   function showResult() {
     const r = st.myResult; if (!r) return;
     const rows = st.racers.map((x) => ({ ...x, f: st.fin.find((f) => f.id === x.id) })).sort((a, b) => (a.f ? a.f.ms : 1e12) - (b.f ? b.f.ms : 1e12));
-    $('raceResult').innerHTML = `<b>${r.many ? `${r.place}등!` : '완주!'} ${fmt(r.ms)}</b>${r.pb ? '<span>🎉 내 최고 기록!</span>' : ''}<span>💥 박치기 ${st.hits}번 · 맞음 ${st.got}번 · 🚧 장애물 쾅 ${st.crash || 0}번 · 🛹 점프대 ${st.flights || 0}번</span><em>${r.g ? `+${won(r.g)}` : '오늘 상금 한도에 닿았어요'}</em>`
+    $('raceResult').innerHTML = `<b>${r.many ? `${r.place}등!` : '완주!'} ${fmt(r.ms)}</b>${r.pb ? '<span>🎉 내 최고 기록!</span>' : ''}<span>💥 박치기 ${st.hits}번 · 맞음 ${st.got}번 · 🚧 장애물 쾅 ${st.crash || 0}번 · 🛹 점프대 ${st.flights || 0}번${st.course === 'sky' ? ` · ☁️ 떨어짐 ${st.falls || 0}번` : ''}</span><em>${r.g ? `+${won(r.g)}` : '오늘 상금 한도에 닿았어요'}</em>`
       + `<ol>${rows.map((x) => `<li class="${x.id === me.id ? 'me' : ''}">${esc(x.name)}<small>${x.f ? fmt(x.f.ms) : x.left ? '나감' : '달리는 중…'}</small></li>`).join('')}</ol><button type="button" id="raceBack">회사로 돌아가기</button>`;
     $('raceResult').hidden = false;
     $('raceBack').onclick = () => { $('raceResult').hidden = true; quit(true); };
@@ -325,7 +384,8 @@ export function createRace(api) {
   // 매 프레임 (모든 화면): 모집 → 출발 · 끝 판단
   function tick() {
     const t = now();
-    OBS.visible = st.running || st.mine;
+    OBS.visible = (st.running || st.mine) && st.course !== 'sky';
+    if (SKYC) SKYC.group.visible = st.mine && st.course === 'sky';
     if (!st.running && st.startAt && t >= st.startAt) { if (st.lobby.size) begin(); else st.startAt = 0; }
     if (st.running) {
       const active = st.racers.filter((r) => !r.left && !st.fin.find((f) => f.id === r.id));
@@ -354,6 +414,7 @@ export function createRace(api) {
       hud(t); return 0;
     }
     if (st.phase !== 'run') { hud(t); return 0; }
+    if (st.course === 'sky') return skyDrive(dt, f, s, p, t);
     const mag = Math.min(1, Math.hypot(f, s));
     const cam = api.cam;
     if (mag > 0.05) {
@@ -418,27 +479,10 @@ export function createRace(api) {
         }
       }
     }
-    // 💥 박치기 (12-10, 사용자: '그냥 부딪히면 · 최대한 박 터지게'): 보이는 자리 기준, 더 빠른 쪽이 박는 사람
-    for (const r of st.racers) {
-      if (r.id === me.id || r.left || st.fin.find((f) => f.id === r.id)) continue;
-      const q = peers.get(r.id); if (!q || q.rp === undefined || (q.floor || 0) !== 0 || !isFinite(q.x)) continue;
-      const qa = q.av, qAir = !!qa && qa.jy - qa.ground > 0.25;
-      const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
-      if (d > 1.25 || d < 1e-3) continue;
-      const nx = dx / d, nz = dz / d, cd = st.cool.get(r.id) || 0;
-      if (air && !qAir) { if (av.vy < 1 && t > cd) { st.cool.set(r.id, t + 900); hit(r, q, p, nx, nz, 'stomp'); av.vy = 6.5; } continue; } // 🦶 위에서 밟기 → 나는 다시 튀어 오름
-      if (air || qAir) continue; // 점프로 피함
-      const push = (1.25 - d) * 0.6; p.x -= nx * push; p.z -= nz * push; // 겹치지 않게 내 쪽을 밀어 냄
-      if (t > cd && st.v + 0.8 >= (q.sp || 0)) { st.cool.set(r.id, t + 700); hit(r, q, p, nx, nz, 'bump'); }
-    }
+    bumps(p, av, air, t);
     // 🎁 아이템 상자 먹기 → 3초 동안 2배
     for (const it of ITEMS) if (t >= it.back && Math.hypot(p.x - it.x, p.z - it.z) < 1.3) { it.back = t + ITEM_BACK * 1000; useItem(pickItem(), p); st.flash = t; break; }
-    // 🍌 바나나 밟기 (내가 떨군 건 2초 동안은 안 밟힘 · 무적 별이면 튕겨 냄)
-    for (const [id, n] of nanas) if (!air && Math.hypot(p.x - n.x, p.z - n.z) < 1.1 && !(id.startsWith(me.id + ':') && t - +id.split(':')[1] < 2000)) {
-      const e = { t: 'race', k: 'nanaHit', id, who: me.name }; api.send(e); dropNana(id);
-      if (st.star > 0) { pop('⭐', '무적! 바나나를 튕겨 냈어요'); break; }
-      st.slip = SLIP_T; st.boost = 0; st.item = null; st.v *= 0.4; api.beep(300, 0.3); pop('🍌', '미끄덩~!'); break;
-    }
+    nanaStep(p, air, t);
     // 부스터 발판
     if (st.boost <= 0 && st.slip <= 0) for (const q of PADS) if (Math.hypot(p.x - q.x, p.z - q.z) < 2.6) { st.boost = BOOST_T; st.mult = 2; st.item = { icon: '⚡', name: '부스터 발판', mult: 2 }; api.beep(1500, 0.15); break; }
     // 카메라는 뒤에서 따라옴
@@ -448,13 +492,96 @@ export function createRace(api) {
     hud(t);
     return Math.hypot(p.x - ox, p.z - oz);
   }
+  // ☁️ 하늘 코스 몰기: 길 위 높이 · 난간(벽) · 허공(떨어짐) · 점프대 → 날기 · 체크포인트
+  function skyDrive(dt, f, s, p, t) {
+    const S = sky(), P = S.P, cam = api.cam, av = api.avatar?.();
+    const mag = Math.min(1, Math.hypot(f, s));
+    if (mag > 0.05) {
+      const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+      const mx = fx * f + rx * s, mz = fz * f + rz * s;
+      let d = Math.atan2(mx, mz) - p.ry; d = Math.atan2(Math.sin(d), Math.cos(d));
+      p.ry += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * 4.5);
+    }
+    st.boost = Math.max(0, st.boost - dt); st.star = Math.max(0, st.star - dt); st.slip = Math.max(0, st.slip - dt);
+    if (st.boost <= 0) st.item = null;
+    const mult = st.slip > 0 ? 0.35 : st.boost > 0 ? st.mult : 1;
+    if (st.slip > 0) p.ry += dt * 9;
+    if (st.spin > 0) { st.spin -= dt; p.ry += dt * 14; }
+    const air = !!av && av.jy - av.ground > 0.25;
+    const vmax = VMAX * mult * (mag > 0.05 ? Math.max(0.35, mag) : 0);
+    if (!st.launched) st.v += Math.max(-ACC * (st.slip > 0 ? 3 : 1.4) * dt, Math.min(ACC * dt * (st.boost > 0 ? st.mult : 1), vmax - st.v)); /* 날아가는 동안은 속도 그대로 */
+    const ox = p.x, oz = p.z;
+    p.x += Math.sin(p.ry) * st.v * dt; p.z += Math.cos(p.ry) * st.v * dt;
+    if (st.kx || st.kz) { p.x += st.kx * dt; p.z += st.kz * dt; const kd = Math.pow(0.03, dt); st.kx *= kd; st.kz *= kd; if (Math.hypot(st.kx, st.kz) < 0.05) st.kx = st.kz = 0; }
+    const feet = av ? av.jy : st.groundH;
+    let pr = skyProject(P, p.x, feet, p.z, st.hint);
+    { // 난간(보이지 않는 벽 포함): 점프대 · 날아가는 구간은 양쪽, 커브 안쪽(rail 'out')과 하늘 다리는 벽 없음
+      const q = pr.p, hw = q.w / 2 - 0.35, walled = q.rail === true || q.kind === 'ramp' || q.kind === 'gap';
+      const wr = walled || q.rail === 'out' ? hw : Infinity, wl = walled ? hw : Infinity;
+      const over = pr.lat > wr ? pr.lat - wr : pr.lat < -wl ? pr.lat + wl : 0;
+      if (over) { p.x -= q.tz * over; p.z += q.tx * over; if (st.star <= 0) st.v *= Math.pow(0.2, dt); pr = skyProject(P, p.x, feet, p.z, pr.i); }
+    }
+    st.hint = pr.i;
+    let g = skyGround(pr, p.x, p.z, S.marks.steps);
+    if (g !== null && av && av.jy < g - 0.7) g = null; /* 길보다 아래로 떨어졌으면 길 위로 올려 주지 않음 */
+    // 🛹 점프대 끝 → 날아오름 (빠를수록 멀리)
+    if (st.lastKind === 'ramp' && pr.p.kind === 'gap' && !st.launched && av) {
+      st.launched = true;
+      if (st.v > 3) { av.jy = Math.max(av.jy, st.groundH); av.vy = Math.min(9.5, 2.5 + st.v * 0.33); p.jc = (p.jc || 0) + 1; st.flights++; api.beep(1250, 0.2); pop('🛹', st.v > 20 ? '슈우웅~ 구름 위를 날아요!' : st.v > 12 ? '점프! 붕~' : '앗, 너무 느려요…!'); }
+    }
+    if (g !== null && pr.p.kind !== 'gap') st.launched = false;
+    st.lastKind = pr.p.kind;
+    // 내리막에서 붕 뜨지 않게 길에 붙임 (날아가는 중 · 내가 점프한 중엔 그대로)
+    if (g !== null && av && !st.launched && av.vy <= 0 && av.jy > g && av.jy - g < 0.9 && g < st.groundH) av.jy = g;
+    st.groundH = g !== null ? g : pr.p.y - 80;
+    // 체크포인트: 안전한 길 위를 지나면 기억 (점프대 · 하늘 다리 · 지름길 발판은 제외)
+    if (g !== null && !air && Math.abs(pr.lat) < pr.p.w / 2 && !['ramp', 'bridge', 'gap'].includes(pr.p.kind) && pr.i > st.cp) st.cp = pr.i;
+    // 떨어짐 → 체크포인트로
+    if (av && g === null && av.jy < pr.p.y - 7) { skyRespawn(p, av); hud(t); return 0; }
+    st.prog = Math.max(st.prog, pr.s);
+    bumps(p, av, air, t);
+    // 🎁 아이템 상자
+    for (const b of S.boxes) if (t >= b.back && Math.abs(st.groundH - b.y) < 2.5 && Math.hypot(p.x - b.x, p.z - b.z) < 1.3) { b.back = t + ITEM_BACK * 1000; useItem(pickItem(), p); break; }
+    nanaStep(p, air, t);
+    // ⚡ 부스터 발판
+    if (st.boost <= 0 && st.slip <= 0) for (const q of S.marks.pads) if (Math.abs(st.groundH - q.y) < 2 && Math.hypot(p.x - q.x, p.z - q.z) < 2.4) { st.boost = BOOST_T; st.mult = 2; st.item = { icon: '⚡', name: '부스터 발판', mult: 2 }; api.beep(1500, 0.15); break; }
+    let dy = p.ry + Math.PI - cam.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    cam.yaw += dy * Math.min(1, dt * 3);
+    if (st.prog >= S.L - 7 && g !== null) finish();
+    hud(t);
+    return Math.hypot(p.x - ox, p.z - oz);
+  }
+  function bumps(p, av, air, t) {
+      // 💥 박치기 (12-10, 사용자: '그냥 부딪히면 · 최대한 박 터지게'): 보이는 자리 기준, 더 빠른 쪽이 박는 사람
+      for (const r of st.racers) {
+        if (r.id === me.id || r.left || st.fin.find((f) => f.id === r.id)) continue;
+        const q = peers.get(r.id); if (!q || q.rp === undefined || (q.floor || 0) !== 0 || !isFinite(q.x)) continue;
+        const qa = q.av, qAir = !!qa && qa.jy - qa.ground > 0.25;
+        if (st.course === 'sky' && Math.abs((qa?.jy || 0) - (av?.jy || 0)) > 2.2) continue; /* ☁️ 나선 탑 위아래 층은 안 부딪힘 */
+        const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
+        if (d > 1.25 || d < 1e-3) continue;
+        const nx = dx / d, nz = dz / d, cd = st.cool.get(r.id) || 0;
+        if (air && !qAir) { if (av.vy < 1 && t > cd) { st.cool.set(r.id, t + 900); hit(r, q, p, nx, nz, 'stomp'); av.vy = 6.5; } continue; } // 🦶 위에서 밟기 → 나는 다시 튀어 오름
+        if (air || qAir) continue; // 점프로 피함
+        const push = (1.25 - d) * 0.6; p.x -= nx * push; p.z -= nz * push; // 겹치지 않게 내 쪽을 밀어 냄
+        if (t > cd && st.v + 0.8 >= (q.sp || 0)) { st.cool.set(r.id, t + 700); hit(r, q, p, nx, nz, 'bump'); }
+      }
+  }
+  function nanaStep(p, air, t) {
+      // 🍌 바나나 밟기 (내가 떨군 건 2초 동안은 안 밟힘 · 무적 별이면 튕겨 냄)
+      for (const [id, n] of nanas) if (!air && Math.abs((n.y ?? GY) - st.groundH) < 2 && Math.hypot(p.x - n.x, p.z - n.z) < 1.1 && !(id.startsWith(me.id + ':') && t - +id.split(':')[1] < 2000)) {
+        const e = { t: 'race', k: 'nanaHit', id, who: me.name }; api.send(e); dropNana(id);
+        if (st.star > 0) { pop('⭐', '무적! 바나나를 튕겨 냈어요'); break; }
+        st.slip = SLIP_T; st.boost = 0; st.item = null; st.v *= 0.4; api.beep(300, 0.3); pop('🍌', '미끄덩~!'); break;
+      }
+  }
   function hit(r, q, p, nx, nz, kind) {
     const pow = kind === 'stomp' ? 2 : Math.max(0.7, Math.min(2.6, st.v / 11)) * (st.star > 0 ? 1.8 : 1);
-    const x = +((p.x + q.x) / 2).toFixed(1), z = +((p.z + q.z) / 2).toFixed(1);
-    api.send({ t: 'race', k: 'bump', to: r.id, from: me.id, who: me.name, nx: +nx.toFixed(2), nz: +nz.toFixed(2), pow: +pow.toFixed(2), kind, x, z });
+    const x = +((p.x + q.x) / 2).toFixed(1), z = +((p.z + q.z) / 2).toFixed(1), y = +st.groundH.toFixed(1);
+    api.send({ t: 'race', k: 'bump', to: r.id, from: me.id, who: me.name, nx: +nx.toFixed(2), nz: +nz.toFixed(2), pow: +pow.toFixed(2), kind, x, z, y });
     st.hits++;
     if (kind === 'bump' && st.star <= 0) { st.v *= 0.82; st.kx -= nx * 2; st.kz -= nz * 2; } // 박은 쪽도 살짝 덜컹
-    api.spark?.(x, GY + 0.8, z, kind === 'stomp' ? 6 : 4); api.shake?.(0.12 * pow); api.beep(kind === 'stomp' ? 200 : 150, 0.2);
+    api.spark?.(x, y + 0.8, z, kind === 'stomp' ? 6 : 4); api.shake?.(0.12 * pow); api.beep(kind === 'stomp' ? 200 : 150, 0.2);
     pop(kind === 'stomp' ? '🦶' : '💥', kind === 'stomp' ? `${r.name}님을 밟았어요!` : `쾅! ${r.name}님한테 박치기!`);
   }
   function gotHit(e) {
@@ -483,7 +610,8 @@ export function createRace(api) {
     const it = RACE_ITEMS[k];
     if (it.banana) { /* 내 뒤 3m에 바나나 */
       const id = `${me.id}:${now()}`, x = +(p.x - Math.sin(p.ry) * 3).toFixed(2), z = +(p.z - Math.cos(p.ry) * 3).toFixed(2);
-      const e = { t: 'race', k: 'nana', id, x, z }; api.send(e); addNana(id, x, z);
+      const y = st.course === 'sky' ? +st.groundH.toFixed(2) : GY;
+      const e = { t: 'race', k: 'nana', id, x, z, y }; api.send(e); addNana(id, x, z, y);
       api.beep(880, 0.15); pop(it.icon, `${it.name}! 뒤에 떨어뜨렸어요`); return;
     }
     st.boost = it.t; st.mult = it.mult; st.item = it; if (it.star) st.star = it.t; st.slip = 0;
@@ -502,9 +630,9 @@ export function createRace(api) {
     const el = $('raceHud'); el.hidden = false;
     $('raceSpeed').hidden = !(st.boost > 0 && st.phase === 'run'); // ⚡ 빠를 때 화면 가장자리 속도선
     $('raceSpeed').classList.toggle('star', st.star > 0); $('raceSpeed').classList.toggle('fast', st.boost > 0 && st.mult >= 3);
-    const lap = Math.min(RACE.laps, Math.max(1, Math.floor(st.prog / LINE.L) + 1));
+    const lap = Math.min(RACE.laps, Math.max(1, Math.floor(st.prog / LINE.L) + 1)), skyc = st.course === 'sky' && SKYC;
     const ms = st.phase === 'done' && st.myResult ? st.myResult.ms : Math.max(0, t - st.go);
-    el.innerHTML = `🏁 <b>${lap}/${RACE.laps}</b>바퀴 · <b>${rank()}</b>/${st.racers.length}위 · ${fmt(ms)}${st.hits ? ` · 💥${st.hits}` : ''}${st.spin > 0 ? ' · <b class="boost">💫 빙글!</b>' : ''}${st.slip > 0 ? ' · <b class="boost">🍌 미끄덩!</b>' : st.boost > 0 && st.item ? ` · <b class="boost">${st.item.icon} ${st.item.mult}배 속도!</b>` : ''}`;
+    el.innerHTML = `${skyc ? `☁️ <b>${Math.min(100, Math.round((st.prog / SKYC.L) * 100))}%</b>` : `🏁 <b>${lap}/${RACE.laps}</b>바퀴`} · <b>${rank()}</b>/${st.racers.length}위 · ${fmt(ms)}${st.hits ? ` · 💥${st.hits}` : ''}${st.spin > 0 ? ' · <b class="boost">💫 빙글!</b>' : ''}${st.slip > 0 ? ' · <b class="boost">🍌 미끄덩!</b>' : st.boost > 0 && st.item ? ` · <b class="boost">${st.item.icon} ${st.item.mult}배 속도!</b>` : ''}`;
   }
   $('raceQuit').onclick = () => { if (confirm('레이스를 그만두고 회사로 돌아갈까요?')) quit(); };
   return {
@@ -515,7 +643,8 @@ export function createRace(api) {
     get kick() { return st.mine ? st.kick : null; },
     get progress() { return st.mine ? +st.prog.toFixed(1) : undefined; },
     get running() { return st.running; },
-    get lobbyText() { return st.running ? '🏁 레이스 진행 중 · 끝나면 칸에 다시 들어와요' : `🏁 ${Math.max(0, Math.ceil((st.startAt - now()) / 1000))}초 뒤 출발 · ${st.lobby.size}명 참가 · 칸 밖으로 나가면 취소`; },
+    get lobbyText() { return st.running ? `${CNAME(st.course)} 레이스 진행 중 · 끝나면 칸에 다시 들어와요` : !st.lobby.size ? '칸에 들어오면 참가해요' : `${CNAME(st.course)} ${Math.max(0, Math.ceil((st.startAt - now()) / 1000))}초 뒤 출발 · ${st.lobby.size}명 참가 · 칸 밖으로 나가면 취소`; },
+    get sky() { return st.mine && st.course === 'sky'; },
     get joined() { return inLobby(); },
     get state() { return st; },
     useItem: (k) => useItem(k, api.player()),

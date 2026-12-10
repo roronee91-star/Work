@@ -21,7 +21,7 @@ import { XMAS, createPlazaTree, createSleigh, SLEIGH } from './xmas.js';
 import { createShop, createShopUI, SHOP, ITEMS } from './shop.js';
 import { createSnowField, createSnowFight } from './snow.js';
 import { createXmas } from './advent.js';
-import { createRace, createRaceTrack, RACE, inRaceZone } from './race.js';
+import { createRace, createRaceTrack, RACE, inRaceZone, inSkyZone } from './race.js';
 import { createPartyStage, inParty, DANCES } from './party.js';
 import { createVillage, createEstate, createHomeInterior, inVillage, VILLAGE, WALK, UNITS, homeFloor, unitOfFloor, doorSpot, HOME_Y, GY, terrainH } from './estate.js';
 import { startAudio, setMuted, isMuted, playThump, playBeep } from './audio.js';
@@ -974,7 +974,7 @@ function nearWhat() {
   if (ESTATE_ON && player.floor === 0 && Math.hypot(player.x - FURN_SHOP.counter.x, player.z - FURN_SHOP.counter.z) < 1.2) return 'furn';
   if (SNOWMAN_ON && inYard(player.floor, player.x, player.z)) return snowmen.nearMine(player.x, player.z) && !snowmen.rolling ? 'smash' : 'yard'; // ⛄ 눈사람 마당
   if (sleigh && player.floor === 0 && !ride.flying && Math.hypot(player.x - (SLEIGH.x - 0.3), player.z - SLEIGH.z) < 2.0) return 'sleigh';
-  if (!race.driving && inRaceZone(player.floor, player.x, player.z)) return 'race';
+  if (!race.driving && (inRaceZone(player.floor, player.x, player.z) || inSkyZone(player.floor, player.x, player.z))) return 'race';
   if (Math.hypot(player.x - ELEV.x, player.z - ELEV.z) < 1.9) return 'elev';
   if (player.floor === 3) for (const b of BOOTHS) if (Math.hypot(player.x - b.spot.x, player.z - b.spot.z) < 0.85) return { booth: b };
   {
@@ -1158,7 +1158,7 @@ function officeCamPose(dt, out) {
   const outside = player.floor === 0 && (Math.abs(player.x) > HX || Math.abs(player.z) > HZ);
   const HM = player.floor >= BLDG_N ? bld.floors[player.floor] : null, far = race.driving || (player.floor === 0 && player.x > LOT - 3); // 🏠 집 안 · 🏘 마을
   const fy = FLOORS[player.floor].y, top = HM ? (HM.ceil || 2.9) - 0.15 : player.floor === ROOF || outside ? 7 : CEIL - 0.15;
-  const bx = far ? 400 : HM ? HM.hx || 3 : player.floor === 0 ? LOT : HX, bz = far ? 400 : HM ? HM.hz || 3 : player.floor === 0 ? (player.z > LOT - 3 ? RACE.plaza.z1 + 6 : LOT) : HZ;
+  const SKYR = race.sky, bx = SKYR ? 4000 : far ? 400 : HM ? HM.hx || 3 : player.floor === 0 ? LOT : HX, bz = SKYR ? 4000 : far ? 400 : HM ? HM.hz || 3 : player.floor === 0 ? (player.z > LOT - 3 ? RACE.plaza.z1 + 6 : LOT) : HZ;
   camLift += (((myAvatar && !player.sit) ? myAvatar.ground : 0) - camLift) * 0.1;
   const jumpLift = myAvatar && !player.sit ? Math.max(0, myAvatar.jy - myAvatar.ground) * (race.driving ? 0.85 : 0.4) : 0; /* 🛹 점프대로 높이 날 땐 카메라도 따라 올라감 */
   const tx = player.x, ty = fy + 0.85 + camLift + jumpLift, tz = player.z;
@@ -1167,6 +1167,7 @@ function officeCamPose(dt, out) {
   for (let t = 0.3; t <= cam.dist; t += 0.12) {
     const x = tx + dir.x * t, y = ty + dir.y * t, z = tz + dir.z * t;
     const inBld = !HM && Math.abs(x) < HX && Math.abs(z) < HZ;
+    if (SKYR) continue; /* ☁️ 하늘 코스: 막는 것 없음 */
     if (Math.abs(x) > bx - 0.15 || Math.abs(z) > bz - 0.15 || y > fy + (inBld && !outside ? top : 7) || (outside && inBld && y > CEIL - 0.1 && y < 4.1) || y < fy + (race.driving ? -0.1 : 0.15) || insideTall(x, z)) { allowed = Math.max(0.3, t - 0.12); break; }
   }
   if (dt === null) cam.cur = allowed;
@@ -1947,7 +1948,7 @@ function frame() {
   punchRank.update(dt);
   { const y = SNOWMAN_ON && mode === 'office' && inYard(player.floor, player.x, player.z); $('btnRoll').hidden = !(y && isTouch); if (y !== yardWas) { yardWas = y; if (y) sysMessage('⛄ 눈사람 마당이에요! F 키(휴대폰은 ⛄ 버튼)로 눈덩이를 만들어 굴려요. 큰 덩이를 놓고 작은 덩이를 굴려 와서 부딪히면 눈사람!'); } }
   race.tick(); raceTrack.update(now); partyStage.update(now);
-  if (myAvatar && !race.driving && !race.running) { const inZ = inRaceZone(player.floor, player.x, player.z); if (inZ !== race.joined) inZ ? race.join() : race.leave(); } // 🏁 칸 안 = 참가
+  if (myAvatar && !race.driving && !race.running) { const zc = inRaceZone(player.floor, player.x, player.z) ? 'road' : inSkyZone(player.floor, player.x, player.z) ? 'sky' : null; if (!!zc !== race.joined) zc ? race.join(zc) : race.leave(); } // 🏁 칸 안 = 참가 (☁️ 하늘 코스 칸이면 하늘 코스)
   duelHost.root.visible = !(mode === 'office' && player.floor !== ARENA.floor); duelHost.animate(dt, 0, now);
   if (duelBot.root.visible) duelBot.animate(dt, 0, now);
   if (pingMark.visible) { pingMark.scale.setScalar(Math.max(1, pingMark.scale.x - dt * 3)); pingMark.rotation.z += dt * 2; }
