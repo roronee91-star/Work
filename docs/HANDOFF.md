@@ -480,3 +480,11 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 - avatar.js `auraModel`: 불꽃 윤곽 껍질(LatheGeometry + 그림 계산 무늬) 2겹 · 올라가는 알갱이(Points) · 발밑 원판+고리. 어둠은 보통 섞기(낮에도 어둡게), 빛은 더하기 섞기. 시간은 onBeforeRender `auraTick`.
 - **💻 일하기 중에만 보임**: `syncAura()` — setWorking · attachAcc 때 `working || auraAlways`. 다른 사람은 상태 `wk`로 같이 보임. 부티크 입어보기 · 확인 그림은 `auraAlways = true`.
 - 확인 그림: `tools/check/aura.html`(?night=1, ?work=1). 소식 '2026-12-10o'.
+
+## 💥 킥보드 레이스 박치기 · 점프 · 밟기 (12-10, 사용자: '그냥 부딪히면 · 점프 버튼도 · 최대한 박 터지게')
+- race.js drive(): 보이는 상대 자리(peers x,z) 1.25m 안이면 겹치지 않게 내 쪽을 밀고, 내 속도+0.8 ≥ 상대 sp면 내가 박는 사람 → 이벤트 `{t:'race',k:'bump',to,from,who,nx,nz,pow,kind,x,z}`(같은 상대 0.7초 간격). pow = 속도/11(0.7~2.6), ⭐ 무적이면 ×1.8. 박은 쪽도 살짝 덜컹(속도 ×0.82).
+- 맞은 쪽 `gotHit`: 튕김 속도(kx,kz, 최대 16, 매 프레임 줄어듦) · 빙글(spin) · 속도 감소 · 아이템 끊김 · 화면 흔들림. 맞은 뒤 0.6초 무적(guard). ⭐ 무적이면 'bounce'로 되받아침.
+- ⤒ 점프: main.js doJump가 `race.canJump`(달리는 중)이면 허용. 공중(jy-ground>0.25)이면 박치기 · 바나나 안 맞음. 공중에서 상대 위(vy<1)로 떨어지면 'stomp' → 상대 속도 ×0.15 · 빙글 1.3초, 나는 vy 6.5로 튀어 오름.
+- 레이스 중 위치 전송 0.1초(평소 0.3초), 달리는 상대는 0.15초 늦게 그림(평소 0.45초). 불꽃은 main.js hitSpark(power, at). 결과 창에 박치기 · 맞음 횟수.
+- 레이스 · 결투 · 샌드백 중엔 덕담 · 출석 창 자동으로 안 띄움(canShow에 !busy()).
+- 확인: 같은 브라우저 탭 2개로 박치기 · 밟기 됨(tools 아닌 임시 스크립트). 실제 휴대폰 두 대 손맛은 사용자 확인 필요. 소식 '2026-12-10r'.
