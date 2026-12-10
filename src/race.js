@@ -89,6 +89,8 @@ function obCircles(o, ts) { // 부딪힘 원들 (바리케이드는 길을 가�
   for (const d of [-1, 0, 1]) { const l = L + d * (o.wide / 2 - o.r); out.push({ x: o.p.x + o.p.tz * l, z: o.p.z - o.p.tx * l, r: o.r }); }
   return out;
 }
+// 🛹 점프대 (12-10, 사용자: '막 위로 올라가서 점프하는') — 타고 올라가면 끝에서 붕 날아감(빠를수록 높이 · 멀리). 뒤에 장애물이 있어 넘어가기 좋게
+const RAMPS = [[104, 0, 4.6], [184, -1.5, 4.2], [298, 3.5, 4.2], [411, -4, 4.2]].map(([s0, lat, w]) => { const p = at(s0); return { s0, lat, w, len: 5.5, H: 1.15, p }; });
 const OBS = new THREE.Group(); OBS.visible = false; // 레이스 중에만 보임 (평소엔 자동차가 다니는 길)
 
 // ---- 코스 꾸미기: 출발 아치 · 체크무늬 선 · 부스터 발판 · 모서리 고깔 · 정문 옆 출발대 ----
@@ -183,6 +185,20 @@ export function createRaceTrack(colliders) {
         if (o.move) for (const e of [-1, 1]) { const lamp = m(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.4, 0.2) }), e * (o.wide / 2 - 0.25), 0.95, 0); lamp.userData.blink = e; } }
     }
   }
+  { // 🛹 점프대 모양: 노란 쐐기 + 검정 줄무늬 비탈 + 화살표
+    const side = new THREE.MeshStandardMaterial({ color: 0xe0a81c, roughness: 0.55 });
+    const slopeTex = canvasTex(256, 512, (ctx, w, h) => { ctx.fillStyle = '#ffcf2e'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#16161a'; for (let y = -w; y < h + w; y += 96) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w / 2, y - 60); ctx.lineTo(w, y); ctx.lineTo(w, y + 34); ctx.lineTo(w / 2, y - 26); ctx.lineTo(0, y + 34); ctx.fill(); } });
+    const slopeMat = new THREE.MeshStandardMaterial({ map: slopeTex, roughness: 0.5, emissive: 0x332200 });
+    for (const r of RAMPS) {
+      const g = new THREE.Group(), q = r.p; g.position.set(q.x + q.tz * r.lat, GY, q.z - q.tx * r.lat); g.rotation.y = Math.atan2(q.tx, q.tz);
+      const sh = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(r.len, r.H), new THREE.Vector2(r.len, 0)]);
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: r.w, bevelEnabled: false }); geo.translate(0, 0, -r.w / 2); geo.rotateY(-Math.PI / 2);
+      g.add(new THREE.Mesh(geo, side));
+      const sl = Math.hypot(r.len, r.H), pl = new THREE.Mesh(new THREE.PlaneGeometry(r.w, sl), slopeMat);
+      pl.rotation.x = -Math.PI / 2 + Math.atan2(r.H, r.len); pl.position.set(0, r.H / 2 + 0.01, r.len / 2); g.add(pl);
+      OBS.add(g);
+    }
+  }
   group.add(OBS);
   group.add(NANA);
   return { group, update(t) { if (OBS.visible) { const ts = Date.now() / 1000; for (const o of OBST) if (o.move) { const l = obLat(o, ts); o.mesh.position.set(o.p.x + o.p.tz * l, GY, o.p.z - o.p.tx * l); o.mesh.children.forEach((c) => { if (c.userData.blink) c.visible = Math.sin(t * 8) * c.userData.blink > 0; }); } } for (const n of NANA.children) n.rotation.y = t * 1.5; for (const p of pads) p.children[1].material.color.setScalar(1.3 + Math.sin(t * 6) * 0.4); boxes.forEach((b, i) => { const it = ITEMS[i]; b.visible = Date.now() >= it.back; b.rotation.set(0.5, t * 2 + i, 0.3); b.position.y = GY + 0.9 + Math.sin(t * 3 + i) * 0.12; }); } };
@@ -265,8 +281,8 @@ export function createRace(api) {
     if (idx < 0) return;
     st.go = st.startAt + RACE.count * 1000;
     st.mine = true; st.phase = 'count'; st.prog = 0; st.v = 0; st.boost = 0; st.mult = 2; st.star = 0; st.slip = 0; st.item = null; st.gave = false; clearNanas();
-    st.kx = st.kz = st.spin = 0; st.hits = st.got = 0; st.cool.clear(); st.crash = 0;
-    api.sys('🚧 길 곳곳에 드럼통 · 바리케이드 · 기름 웅덩이가 있어요! 피하거나 점프로 넘어가요. 💥 달리다 부딪히면 박치기! 더 빠른 쪽이 상대를 날려 버려요. ⤒ 점프(컴퓨터는 스페이스)로 피하거나, 위에서 밟으면 상대가 납작해져요.');
+    st.kx = st.kz = st.spin = 0; st.hits = st.got = 0; st.cool.clear(); st.crash = 0; st.ramp = null; st.groundH = GY; st.flights = 0;
+    api.sys('🚧 길 곳곳에 드럼통 · 바리케이드 · 기름 웅덩이가 있어요! 피하거나 점프로 넘어가요. 🛹 노란 점프대를 타면 하늘로 붕~ 💥 달리다 부딪히면 박치기! 더 빠른 쪽이 상대를 날려 버려요. ⤒ 점프(컴퓨터는 스페이스)로 피하거나, 위에서 밟으면 상대가 납작해져요.');
     st.kick = api.ownKick() || 'kickblack';
     const p = api.player();
     p.floor !== 0 && api.toFloor0();
@@ -300,7 +316,7 @@ export function createRace(api) {
   function showResult() {
     const r = st.myResult; if (!r) return;
     const rows = st.racers.map((x) => ({ ...x, f: st.fin.find((f) => f.id === x.id) })).sort((a, b) => (a.f ? a.f.ms : 1e12) - (b.f ? b.f.ms : 1e12));
-    $('raceResult').innerHTML = `<b>${r.many ? `${r.place}등!` : '완주!'} ${fmt(r.ms)}</b>${r.pb ? '<span>🎉 내 최고 기록!</span>' : ''}<span>💥 박치기 ${st.hits}번 · 맞음 ${st.got}번 · 🚧 장애물 쾅 ${st.crash || 0}번</span><em>${r.g ? `+${won(r.g)}` : '오늘 상금 한도에 닿았어요'}</em>`
+    $('raceResult').innerHTML = `<b>${r.many ? `${r.place}등!` : '완주!'} ${fmt(r.ms)}</b>${r.pb ? '<span>🎉 내 최고 기록!</span>' : ''}<span>💥 박치기 ${st.hits}번 · 맞음 ${st.got}번 · 🚧 장애물 쾅 ${st.crash || 0}번 · 🛹 점프대 ${st.flights || 0}번</span><em>${r.g ? `+${won(r.g)}` : '오늘 상금 한도에 닿았어요'}</em>`
       + `<ol>${rows.map((x) => `<li class="${x.id === me.id ? 'me' : ''}">${esc(x.name)}<small>${x.f ? fmt(x.f.ms) : x.left ? '나감' : '달리는 중…'}</small></li>`).join('')}</ol><button type="button" id="raceBack">회사로 돌아가기</button>`;
     $('raceResult').hidden = false;
     $('raceBack').onclick = () => { $('raceResult').hidden = true; quit(true); };
@@ -366,6 +382,16 @@ export function createRace(api) {
       if (st.star <= 0) st.v *= Math.pow(0.15, dt); pr = project(p.x, p.z, pr.i); /* ⭐ 무적이면 벽에 닿아도 안 느려짐 */
     }
     st.hint = pr.i;
+    { // 🛹 점프대: 올라타면 바닥이 높아지고, 끝에서 붕
+      let g = GY, on = null;
+      for (const r of RAMPS) { const u = (pr.s - r.s0) / r.len; if (u >= 0 && u <= 1 && Math.abs(pr.lat - r.lat) < r.w / 2) { on = r; g = GY + u * r.H; } }
+      if (!on && st.ramp && av && st.v > 3) { // 끝을 넘어감 → 날아오름
+        av.jy = Math.max(av.jy, GY + st.ramp.H); av.vy = Math.min(9, 2.5 + st.v * 0.33);
+        p.jc = (p.jc || 0) + 1; st.flights = (st.flights || 0) + 1;
+        api.beep(1250, 0.2); pop('🛹', st.v > 20 ? '슈우웅~ 하늘을 날아요!' : '점프대! 붕~');
+      }
+      st.ramp = on; st.groundH = g;
+    }
     let ds = pr.s - st.lastS; if (ds > LINE.L / 2) ds -= LINE.L; if (ds < -LINE.L / 2) ds += LINE.L;
     st.prog += ds; st.lastS = pr.s;
     // 🚧 장애물 (점프로 넘기 · ⭐ 무적이면 통과)
@@ -484,6 +510,7 @@ export function createRace(api) {
   return {
     join, leave, onEvent, tick, drive, quit, announce,
     get driving() { return st.mine; },
+    get groundH() { return st.mine && st.groundH != null ? st.groundH : GY; },
     get canJump() { return st.mine && st.phase === 'run'; },
     get kick() { return st.mine ? st.kick : null; },
     get progress() { return st.mine ? +st.prog.toFixed(1) : undefined; },

@@ -903,7 +903,7 @@ function updatePlayer(dt) {
   { const was = $('btnDance').hidden; danceUI(); if (was && !$('btnDance').hidden) sysMessage('🪩 옥상 파티 무대예요! 💃 춤추기 버튼(컴퓨터는 G 키)을 누르면 춤춰요. 누를 때마다 다른 춤!'); }
   { const k = race.driving ? race.kick : me.kick && !player.sit && !busy() && !myAvatar.danceId ? me.kick : null; if (k !== (myAvatar.kickId || null)) { myAvatar.setKick(k); sendState(true); } }
   { const g = player.sit ? 0 : groundAt(player.x, player.z, myAvatar.jy); if (Math.abs(g - myAvatar.ground) > 0.05 && performance.now() - lastSend > 300) { myAvatar.ground = g; sendState(true); } else myAvatar.ground = g; }
-  if (race.driving) myAvatar.ground = -0.3; // 회사 밖 도로 높이
+  if (race.driving) myAvatar.ground = race.groundH; // 회사 밖 도로 높이 (🛹 점프대 위면 더 높음)
   placeAvatar(myAvatar, player);
   myAvatar.animate(dt, player.speed, now);
 
@@ -1160,7 +1160,7 @@ function officeCamPose(dt, out) {
   const fy = FLOORS[player.floor].y, top = HM ? (HM.ceil || 2.9) - 0.15 : player.floor === ROOF || outside ? 7 : CEIL - 0.15;
   const bx = far ? 400 : HM ? HM.hx || 3 : player.floor === 0 ? LOT : HX, bz = far ? 400 : HM ? HM.hz || 3 : player.floor === 0 ? (player.z > LOT - 3 ? RACE.plaza.z1 + 6 : LOT) : HZ;
   camLift += (((myAvatar && !player.sit) ? myAvatar.ground : 0) - camLift) * 0.1;
-  const jumpLift = myAvatar && !player.sit ? Math.max(0, myAvatar.jy - myAvatar.ground) * 0.4 : 0;
+  const jumpLift = myAvatar && !player.sit ? Math.max(0, myAvatar.jy - myAvatar.ground) * (race.driving ? 0.85 : 0.4) : 0; /* 🛹 점프대로 높이 날 땐 카메라도 따라 올라감 */
   const tx = player.x, ty = fy + 0.85 + camLift + jumpLift, tz = player.z;
   const dir = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
   let allowed = cam.dist;
