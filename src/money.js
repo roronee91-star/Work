@@ -157,6 +157,14 @@ export function createMoney(api) {
       if (n) api.toast?.(`📦 예전에 갖고 있던 아이템 ${n}개를 되찾았어요!`);
     }).catch(() => {});
   }
+  /* ✏️ 이름 바꾸기: 서버에서 지갑을 새 이름으로 옮김 → 'ok' | 'taken' | 'skip'(서버 함수 없음 · 서버 모드 아님 → 예전처럼) */
+  async function rename(oldName, newName) {
+    if (!server || !supa || !oldName || oldName === newName) return 'skip';
+    const { error } = await supa.rpc('wallet_rename', { p_name: oldName, p_key: keyFor(oldName), p_new: newName, p_newkey: keyFor(newName) });
+    if (!error) return 'ok';
+    if (/name_taken|not_owner/.test(error.message)) return 'taken';
+    console.warn('wallet_rename', error.message); return 'skip';
+  }
   async function load(name) {
     owner = name; w = null;
     if (supa && !useLocal) {
@@ -381,5 +389,5 @@ export function createMoney(api) {
   function stampDay(day) { if (!w || xmasDays().includes(day)) return false; w.stocks.__xmas = [...xmasDays(), day]; save(); return true; }
   // 🛡 출석 조건을 채운 선물만 (api.canGrant)
   function grant(id) { if (!w || items().includes(id) || !api.canGrant?.(id)) return false; w.stocks.__items = [...items(), id]; save(); return true; }
-  return { furnOwned, homeLayout, furnBuy, homeSave, call: (fn, args) => rpc(fn, args).then((row) => { apply(row); return row; }), get tab() { return tab; }, reward, stake, duelReport, linkCode, keyFor, adventCheckin, get server() { return server; }, xmasDays, stampDay, grant, today, items, wear, buy, setWear, spend, earn, cash: () => (w ? w.cash : 0), load, greeting, openWallet, openInvest, save, get ready() { return !!w; }, get mode() { return useLocal ? 'local' : 'server'; } };
+  return { rename, furnOwned, homeLayout, furnBuy, homeSave, call: (fn, args) => rpc(fn, args).then((row) => { apply(row); return row; }), get tab() { return tab; }, reward, stake, duelReport, linkCode, keyFor, adventCheckin, get server() { return server; }, xmasDays, stampDay, grant, today, items, wear, buy, setWear, spend, earn, cash: () => (w ? w.cash : 0), load, greeting, openWallet, openInvest, save, get ready() { return !!w; }, get mode() { return useLocal ? 'local' : 'server'; } };
 }

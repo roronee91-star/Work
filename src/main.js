@@ -620,12 +620,25 @@ function askNewName() {
   $('nameErr').hidden = false;
   $('nameInput').focus();
 }
-function saveProfile() {
+let savingProfile = false;
+async function saveProfile() {
+  if (savingProfile) return;
   const name = ($('nameInput').value.trim() || me.name).slice(0, 16);
   if (nameTaken(name)) {
     $('nameErr').textContent = `"${name}" 이름은 이미 다른 분이 쓰고 있어요. 다른 이름을 정해 주세요.`;
     $('nameErr').hidden = false;
     return;
+  }
+  /* ✏️ 이름을 바꾸면 돈 · 아이템 지갑도 새 이름으로 옮김 (전엔 예전 이름에 남아 '다 날아간' 것처럼 보였음) */
+  if (name !== me.name && money.server && !forcedRename) {
+    savingProfile = true;
+    const r = await money.rename(me.name, name).catch(() => 'skip');
+    savingProfile = false;
+    if (r === 'taken') {
+      $('nameErr').textContent = `"${name}" 이름은 다른 분의 지갑이 있어서 쓸 수 없어요. 다른 이름을 정해 주세요.`;
+      $('nameErr').hidden = false;
+      return;
+    }
   }
   $('nameErr').hidden = true;
   forcedRename = false;
