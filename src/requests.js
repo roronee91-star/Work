@@ -48,15 +48,21 @@ export function createRequests(api) {
   // ---------- 화면 ----------
   const fmtDue = (d) => { if (!d) return ''; const t = new Date(d + 'T00:00:00'), t0 = new Date(); t0.setHours(0, 0, 0, 0); const left = Math.round((t - t0) / 86400000); return `${t.getMonth() + 1}/${t.getDate()}까지${left < 0 ? ' · 지남' : left === 0 ? ' · 오늘' : left <= 2 ? ` · ${left}일 남음` : ''}`; };
   const fmtTime = (s) => { const d = new Date(s); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  /* 📋 숫자 뱃지 = 받은 요청 중 아직 안 본 새 요청 개수 (받은 요청 칸을 열면 사라짐) — 덕담 뱃지와 같은 방식 */
+  const SEEN = 'work-req-seen';
+  const seenIds = () => { try { return new Set(JSON.parse(localStorage.getItem(SEEN) || 'null') ?? list.filter((r) => r.to_name === me.name).map((r) => String(r.id))); } catch { return new Set(); } };
+  function markSeen() { const ids = [...new Set([...seenIds(), ...list.filter((r) => r.to_name === me.name).map((r) => String(r.id))])].slice(-300); try { localStorage.setItem(SEEN, JSON.stringify(ids)); } catch {} }
   function badge() {
-    const n = list.filter((r) => r.to_name === me.name && r.status !== '완료').length; // 아직 끝나지 않은 받은 요청
-    const b = $('reqBadge'); b.textContent = n; b.hidden = !n;
+    if (loaded && localStorage.getItem(SEEN) == null) markSeen(); /* 처음엔 이미 있던 요청은 '본 것'으로 */
+    const seen = seenIds(), n = list.filter((r) => r.to_name === me.name && !seen.has(String(r.id))).length;
+    const b = $('reqBadge'); b.textContent = n > 99 ? '99+' : n; b.hidden = !n;
   }
   function render() {
     document.querySelectorAll('#reqTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
     $('reqForm').hidden = tab !== 'new'; $('reqList').hidden = tab === 'new';
     const inN = list.filter((r) => r.to_name === me.name && r.status !== '완료').length;
     $('reqInN').textContent = inN ? ` ${inN}` : '';
+    if (tab === 'in' && !$('reqModal').hidden && loaded) { markSeen(); badge(); }
     if (tab === 'new') return;
     const rows = list.filter((r) => (tab === 'in' ? r.to_name === me.name : r.from_name === me.name))
       .sort((a, b) => (a.status === '완료') - (b.status === '완료') || new Date(b.created_at) - new Date(a.created_at));
@@ -79,7 +85,7 @@ export function createRequests(api) {
     if (to) $('reqTo').value = to;
     const names = [...new Set([...api.onlineNames(), ...list.map((r) => r.from_name), ...list.map((r) => r.to_name)])].filter((n) => n && n !== me.name);
     $('reqNames').innerHTML = names.map((n) => `<option value="${esc(n)}"></option>`).join('');
-    render(); api.openModal('reqModal'); refresh();
+    api.openModal('reqModal'); render(); refresh();
     if (t === 'new') setTimeout(() => (to ? $('reqTitle') : $('reqTo')).focus(), 50);
   }
   async function advance(id, status) {
