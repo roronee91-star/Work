@@ -56,7 +56,7 @@ export function createPunchRank({ supa, money, me, board, send, onFloor2, sys })
   function onEvent(e) {
     if (e?.t !== 'punch1' || typeof e.name !== 'string' || !(e.score > 0)) return;
     if (e.name === me.name) return;
-    celebrate(String(e.name).slice(0, 16), Math.min(+e.score, 4500)); fetchList();
+    celebrate(String(e.name).slice(0, 16), Math.min(+e.score, 99999)); fetchList();
   }
   // 매 프레임: 반짝임 줄이기 · 날짜 바뀌면 새로 · 2층에 있을 때 1분마다 다시 불러오기
   let acc = 0;

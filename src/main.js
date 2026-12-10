@@ -1573,7 +1573,6 @@ function startGame(b) {
 function punch() {
   if (!game.on || game.phase !== 'play') return;
   const since = now - game.last;
-  if (game.last && since < 0.08) return; /* 오토클릭 · 여러 손가락 연타 막기: 1초에 12번까지만 (10초 최대 약 3,500점) */
   game.combo = since < 0.42 ? Math.min(game.combo + 0.12, 2.5) : 1;
   game.maxCombo = Math.max(game.maxCombo, game.combo);
   game.last = now;
