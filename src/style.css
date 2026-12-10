@@ -646,3 +646,9 @@ dl.wal small { color: var(--muted); font-size: 11px; margin-left: 4px; }
 #blessList button { color: #222; background: #f3efe6; font-weight: 800; }
 #blessList button:disabled { opacity: .85; }
 #blessList button.on { background: #ffd86b; color: #222; }
+
+/* 🙏 새 덕담 숫자 뱃지 */
+.bless-btn { position: relative; }
+.nbadge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #ff3b30; color: #fff; font: 800 12px/20px system-ui, sans-serif; text-align: center; text-decoration: none; box-shadow: 0 0 0 2px #fff; pointer-events: none; animation: nbPop .35s ease-out; }
+.nbadge[hidden] { display: none; }
+@keyframes nbPop { 0% { transform: scale(.3); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }

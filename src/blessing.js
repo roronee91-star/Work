@@ -89,6 +89,15 @@ export function createBlessing({ $, supa, money, me, scene, send, openModal, clo
     names = [...new Set([...(onlineNames?.() || []), ...Object.values(all).flat().flatMap((b) => [b.from_name, b.to_name])])].filter((n) => n && n !== me.name);
   }
 
+  // ---- 새 덕담 숫자 뱃지: 덕담판을 본 뒤 새로 올라온 (내 것 빼고) 덕담 개수 ----
+  const SEEN = 'work-bless-seen';
+  const seenIds = () => { try { const v = JSON.parse(localStorage.getItem(SEEN) || '{}'); return new Set(v.day === day ? v.ids : []); } catch { return new Set(); } };
+  function markSeen() { try { localStorage.setItem(SEEN, JSON.stringify({ day, ids: today.map((b) => b.id) })); } catch {} }
+  function badge() {
+    const seen = seenIds(), n = today.filter((b) => b.from_name !== me.name && !seen.has(b.id)).length, el = $('blessNew');
+    el.textContent = n > 99 ? '99+' : n; el.hidden = !n;
+  }
+
   // ---- 창 ----
   let tab = 'write';
   function render() {
@@ -104,8 +113,10 @@ export function createBlessing({ $, supa, money, me, scene, send, openModal, clo
     }).join('') : '<p class="sub">아직 오늘 덕담이 없어요. 첫 덕담을 남겨 보세요!</p>';
     $('blessList').querySelectorAll('[data-like]').forEach((x) => (x.onclick = () => like(+x.dataset.like)));
     $('btnBless').querySelector('b').textContent = wrote ? '' : '+3만';
+    if (tab === 'board' && !$('blessModal').hidden) markSeen();
+    badge();
   }
-  async function open(t) { tab = t || (wrote ? 'board' : 'write'); await load(); render(); openModal('blessModal'); if (tab === 'write' && !wrote) setTimeout(() => $('blessTo').focus(), 50); }
+  async function open(t) { tab = t || (wrote ? 'board' : 'write'); await load(); openModal('blessModal'); render(); if (tab === 'write' && !wrote) setTimeout(() => $('blessTo').focus(), 50); }
   document.querySelectorAll('#blessTabs button').forEach((b) => (b.onclick = () => { tab = b.dataset.t; render(); }));
 
   async function submit() {
@@ -134,7 +145,7 @@ export function createBlessing({ $, supa, money, me, scene, send, openModal, clo
   function onEvent(e) {
     if (e?.t !== 'bless') return;
     if (e.k === 'add' && e.to === me.name && e.from !== me.name) toast?.(`🙏 ${String(e.from).slice(0, 16)}님이 나에게 오늘의 덕담을 남겼어요! (위쪽 🙏 덕담)`, () => open('board'));
-    if (!$('blessModal').hidden) load().then(render);
+    if (e.k === 'add' || !$('blessModal').hidden) load().then(render); /* 새 덕담이면 창이 닫혀 있어도 뱃지 숫자 갱신 */
   }
   // 들어올 때: 오늘 아직 안 썼으면 다른 창이 다 닫힌 뒤 덕담 창 · 지난 1위 상금 받기
   async function enter() {
@@ -145,5 +156,6 @@ export function createBlessing({ $, supa, money, me, scene, send, openModal, clo
     const t = setInterval(() => { if (++tries > 240) return clearInterval(t); calm = canShow() ? calm + 1 : 0; if (tries < 10 || calm < 3) return; clearInterval(t); if (!wrote) open('write'); }, 1000);
   }
   setInterval(() => { if (kstDay() !== day) { load().then(render); loadBanner(); } }, 60000);
+  setInterval(() => { if ($('blessModal').hidden && !$('btnBless').hidden) load().then(render); }, 180000); /* 알림을 놓쳐도 3분마다 뱃지 맞추기 */
   return { enter, open, onEvent, get today() { return today; }, loadBanner };
 }
