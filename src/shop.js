@@ -84,6 +84,9 @@ export const ITEMS = [
   { id: 'pcrown', name: '왕자의 벨벳 왕관', icon: '👑', slot: 'head', price: 400000, cat: 'royal', men: 2 },
   { id: 'royalsword', name: '왕실 의식용 검', icon: '⚜️', slot: 'weapon', price: 450000, cat: 'royal', men: 2 },
   { id: 'royalcape', name: '왕실 벨벳 망토', icon: '🧣', slot: 'back', price: 500000, cat: 'royal' },
+  // 🌌 오라 (12-10)
+  { id: 'darkaura', name: '어둠의 오라', icon: '🌑', slot: 'aura', price: 100000, cat: 'aura' },
+  { id: 'lightaura', name: '빛의 오라', icon: '✨', slot: 'aura', price: 100000, cat: 'aura' },
   // ✨ 액세서리 (12-04)
   { id: 'headphones', name: '민트 헤드폰', icon: '🎧', slot: 'head', price: 90000 },
   { id: 'checkscarf', name: '체크 머플러', icon: '🧣', slot: 'neck', price: 70000, cat: 'wear' },
@@ -101,7 +104,7 @@ for (const it of ITEMS) it.cat ||= 'acc';
 // 🏷️ 12-09 공주 · 왕자 50% 초특가 (12-09 ~ 12-10, 한국 시간 12-11 0시 끝 — 서버 docs/royal_sale.sql과 같게)
 export const SALE_END = Date.parse('2026-12-11T00:00:00+09:00');
 if (Date.now() < SALE_END) for (const it of ITEMS) if (it.cat === 'royal') { it.orig = it.price; it.price = Math.round(it.price / 2); }
-const CATS = { all: '전체', royal: Date.now() < SALE_END ? '👑 공주 · 왕자 50%' : '👑 공주 · 왕자', lux: '💎 명품', men: '🕴 남성', xmas: '🎄 출석 한정', weapon: '⚔️ 무기', acc: '✨ 액세서리', bag: '👜 가방', wear: '👗 옷', ride: '🛴 탈것' };
+const CATS = { all: '전체', royal: Date.now() < SALE_END ? '👑 공주 · 왕자 50%' : '👑 공주 · 왕자', aura: '🌌 오라', lux: '💎 명품', men: '🕴 남성', xmas: '🎄 출석 한정', weapon: '⚔️ 무기', acc: '✨ 액세서리', bag: '👜 가방', wear: '👗 옷', ride: '🛴 탈것' };
 export const SHOP = { x0: 17.5, x1: 25.5, z0: -8, z1: 0, door: [-5.1, -2.9], counter: { x: 23.1, z: -4 }, clerk: { x: 24.75, z: -4 } };
 const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
 
@@ -251,7 +254,7 @@ export function createShopUI(api) {
     tr.extra[it.slot] = id; /* 여러 개를 겹쳐 입어 볼 수 있게 */
     const me = api.me(), w = { ...money.wear(), ...tr.extra }; delete w.ride;
     if (tr.av) tr.sc.remove(tr.av.root);
-    tr.av = new Avatar('', me.color, me.gender, me.look); tr.av.label.visible = false; tr.av.setAcc(Object.values(w).filter(Boolean));
+    tr.av = new Avatar('', me.color, me.gender, me.look); tr.av.label.visible = false; tr.av.auraAlways = true; tr.av.setAcc(Object.values(w).filter(Boolean));
     if (it.slot === 'weapon') { tr.av.setBoxing(true); tr.av.setSword(true); }
     tr.sc.add(tr.av.root);
     $('shopTryName').textContent = `${it.icon} ${it.name}`;

@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.js", "three/addons/": "../../vendor/three/addons/" } }</script>
+<style>body{margin:0;background:#000}</style></head><body>
+<script type="module">
+// 12-10 🌌 오라 확인용: ?work=1 (왼쪽만 일하는 중 → 오른쪽은 오라 안 보여야 함) ?night=1 (밤 + 빛번짐) &ids=darkaura,lightaura &t=초
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Avatar } from '../../src/avatar.js';
+const q = new URLSearchParams(location.search), NIGHT = q.get('night'), IDS = (q.get('ids') || 'darkaura,lightaura').split(',');
+const W = 1200, H = 760, r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(W, H); document.body.appendChild(r.domElement);
+r.toneMapping = THREE.ACESFilmicToneMapping;
+const s = new THREE.Scene(); s.background = new THREE.Color(NIGHT ? 0x0d1424 : 0xbfd3e6);
+s.add(new THREE.HemisphereLight(0xeef2ff, 0x40352c, NIGHT ? 0.8 : 2.3)); const k = new THREE.DirectionalLight(0xffffff, NIGHT ? 0.7 : 2.2); k.position.set(2, 3, 4); s.add(k);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: NIGHT ? 0x3a3a40 : 0xd8cbb4, roughness: 0.8 })); floor.rotation.x = -Math.PI / 2; s.add(floor);
+const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 50); cam.position.set(0, 1.9, 5.2); cam.lookAt(0, 0.6, 0);
+IDS.forEach((id, i) => {
+  const g = i % 2 ? 'm' : 'f';
+  const a = new Avatar('', ['#4f8cff', '#3a3f4a'][i % 2], g, `${g === 'f' ? 1 : 0}${i % 8}${i % 5}${g === 'f' ? 1 : 0}0`); a.label.visible = false; if (q.get('work')) a.setWorking(i === 0); else a.auraAlways = true;
+  a.setAcc(id ? [id] : []);
+  a.root.position.set((i - (IDS.length - 1) / 2) * 1.5, 0, 0); a.root.rotation.y = i ? -0.35 : 0.35;
+  s.add(a.root);
+  for (let t = 0; t < 30; t++) a.animate(0.03, 0, t * 0.03 + 0.06);
+});
+const comp = new EffectComposer(r); comp.addPass(new RenderPass(s, cam));
+if (NIGHT) comp.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.3, 0.3, 1.1));
+comp.addPass(new OutputPass());
+comp.render(); window.done = true;
+if (q.get("loop")) { const go = () => { comp.render(); window.frames = (window.frames || 0) + 1; requestAnimationFrame(go); }; go(); }
+</script></body></html>

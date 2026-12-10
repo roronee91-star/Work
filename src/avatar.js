@@ -678,7 +678,111 @@ export function weaponModel(id, onBack = false) {
   }
   return g;
 }
-export const ACC_SLOTS = { face: '얼굴', head: '머리', top: '머리 위', back: '등', body: '옷', neck: '목', bag: '가방', feet: '신발', hands: '손', weapon: '무기', ride: '탈것' };
+// ===== 🌌 오라 (12-10, 사용자: '몸에 고오오오 하는 어두운 기운 · 밝은 기운') =====
+// 몸을 감싸고 위로 타오르는 기운(원통 껍질 2겹, 무늬는 그림 계산) + 올라가는 빛 알갱이 + 발밑 빛 고리.
+// 그림 계산만 하므로 가벼움(조각 4~5개). 시간은 그릴 때마다 AURA_T에 넣음.
+const AURA_T = { value: 0 };
+const AURA_PX = { value: 800 };
+const _auraV = new THREE.Vector2();
+const auraTick = (r) => { AURA_T.value = performance.now() / 1000; AURA_PX.value = r.getDrawingBufferSize(_auraV).y; };
+const AURA_NOISE = /* glsl */`
+  float ah(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float an(vec2 p, float per){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    float a = ah(vec2(mod(i.x, per), i.y)), b = ah(vec2(mod(i.x + 1.0, per), i.y)), c = ah(vec2(mod(i.x, per), i.y + 1.0)), d = ah(vec2(mod(i.x + 1.0, per), i.y + 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }
+  float afbm(vec2 p, float per){ float v = 0.0, w = 0.55; for (int k = 0; k < 4; k++) { v += w * an(p, per); p *= 2.0; per *= 2.0; w *= 0.5; } return v; }`;
+function auraShell(o) { // o: { r, h, add, c0, c1, speed, alpha, rim, lift, seed }
+  /* 불꽃 모양 윤곽: 아래는 몸보다 조금 넓고, 허리께 가장 넓고, 위로 갈수록 좁아짐 */
+  const prof = [[1.0, 0], [1.12, 0.25], [1.08, 0.5], [0.92, 0.72], [0.62, 0.9], [0.3, 1.0]].map(([k, t]) => new THREE.Vector2(o.r * k, t * o.h - 0.03));
+  const geo = new THREE.LatheGeometry(new THREE.SplineCurve(prof).getPoints(14), 40);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uT: AURA_T, c0: { value: new THREE.Color(...o.c0) }, c1: { value: new THREE.Color(...o.c1) } },
+    vertexShader: /* glsl */`
+      uniform float uT; varying vec2 vUv; varying float vF;
+      void main(){ vUv = uv; vec3 p = position;
+        float w = 1.0 + 0.07 * sin(uT * 5.0 + uv.y * 9.0 + uv.x * 31.4) * uv.y + 0.05 * sin(uT * 2.3 + uv.x * 18.8);
+        p.xz *= w;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        vec3 n = normalize(normalMatrix * normalize(vec3(normal.x, 0.0, normal.z) + vec3(0.0001)));
+        vF = 1.0 - abs(dot(n, normalize(-mv.xyz)));
+        gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: /* glsl */`
+      uniform float uT; uniform vec3 c0, c1; varying vec2 vUv; varying float vF;
+      ${AURA_NOISE}
+      void main(){
+        float y = vUv.y;
+        float n = afbm(vec2(vUv.x * 7.0 + ${o.seed.toFixed(1)}, y * 2.6 - uT * ${o.speed.toFixed(2)}), 7.0);
+        float m = n * 1.25 - y * 0.95 + ${o.lift.toFixed(2)};
+        float body = smoothstep(0.0, 0.28, m);
+        float rim = smoothstep(0.0, 0.08, m) - smoothstep(0.1, 0.32, m);
+        float a = (body * ${o.alpha.toFixed(2)} + rim * ${o.rim.toFixed(2)}) * smoothstep(0.0, 0.08, y) * mix(${(o.front ?? 0.1).toFixed(2)}, 1.0, ${o.front ? 'vF' : 'vF * vF'});
+        vec3 col = mix(c0, c1, clamp(rim * 1.4 + y * 0.3, 0.0, 1.0));
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(col, min(a, 1.0)); }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending,
+  });
+  const m = new THREE.Mesh(geo, mat); m.onBeforeRender = auraTick; m.renderOrder = 3; m.frustumCulled = false; return m;
+}
+function auraSparks(o) { // 위로 올라가는 알갱이 o: { n, c, size, speed, star }
+  const n = o.n, seed = new Float32Array(n * 3), pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { seed[i * 3] = Math.random() * Math.PI * 2; seed[i * 3 + 1] = 0.16 + Math.random() * 0.2; seed[i * 3 + 2] = Math.random(); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('seed', new THREE.BufferAttribute(seed, 3));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uT: AURA_T, uPx: AURA_PX, c: { value: new THREE.Color(...o.c) } },
+    vertexShader: /* glsl */`
+      uniform float uT, uPx; attribute vec3 seed; varying float vA;
+      void main(){ float k = fract(seed.z + uT * ${o.speed.toFixed(2)} * (0.7 + seed.z * 0.6));
+        float a = seed.x + uT * 0.6 + k * 1.5, r = seed.y * (1.0 - k * 0.45);
+        vec3 p = vec3(cos(a) * r, k * 1.35, sin(a) * r);
+        vA = sin(k * 3.14159);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = ${o.size.toFixed(3)} * (0.6 + seed.z * 0.8) * uPx * projectionMatrix[1][1] * 0.5 / -mv.z;
+        gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: /* glsl */`
+      uniform vec3 c; varying float vA;
+      void main(){ vec2 q = gl_PointCoord - 0.5; float d = length(q);
+        float g = smoothstep(0.5, 0.0, d);
+        ${o.star ? 'g = g * g + 0.9 * max(0.0, 1.0 - abs(q.x) * 14.0) * max(0.0, 1.0 - abs(q.y) * 2.2) + 0.9 * max(0.0, 1.0 - abs(q.y) * 14.0) * max(0.0, 1.0 - abs(q.x) * 2.2);' : 'g = g * g;'}
+        float a = g * vA; if (a < 0.01) discard;
+        gl_FragColor = vec4(c, a); }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const p = new THREE.Points(geo, mat); p.onBeforeRender = auraTick; p.renderOrder = 4; p.frustumCulled = false; return p;
+}
+function auraGround(o) { // 발밑 원판(가운데 진함) + 퍼지는 고리 o: { add, c, ring, alpha }
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uT: AURA_T, c: { value: new THREE.Color(...o.c) }, cr: { value: new THREE.Color(...o.ring) } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: /* glsl */`
+      uniform float uT; uniform vec3 c, cr; varying vec2 vUv;
+      void main(){ float d = length(vUv - 0.5) * 2.0;
+        float disc = smoothstep(1.0, 0.15, d) * ${o.alpha.toFixed(2)};
+        float k = fract(uT * 0.7), ring = smoothstep(0.07, 0.0, abs(d - (0.25 + k * 0.75))) * (1.0 - k);
+        float ring2 = smoothstep(0.05, 0.0, abs(d - 0.62)) * (0.55 + 0.25 * sin(uT * 4.0));
+        vec3 col = c * disc + cr * (ring + ring2);
+        float a = max(disc, (ring + ring2) * 0.9); if (a < 0.004) discard;
+        gl_FragColor = vec4(${o.add ? 'col' : 'mix(c, cr, clamp((ring + ring2) * 1.5, 0.0, 1.0))'}, a); }`,
+    transparent: true, depthWrite: false, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending,
+    polygonOffset: true, polygonOffsetFactor: -2,
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), mat); m.rotation.x = -Math.PI / 2; m.position.y = 0.012; m.onBeforeRender = auraTick; m.renderOrder = 2; return m;
+}
+function auraModel(g, id) {
+  if (id === 'darkaura') { // 🌑 어둠의 오라: 바깥은 까만 연기 불꽃, 안쪽은 보라 불꽃 테두리 + 보라 불티 + 발밑 그림자 웅덩이 (밝은 곳에서도 어둡게 보이도록 보통 섞기)
+    g.add(auraGround({ add: false, c: [0.02, 0.0, 0.04], ring: [0.5, 0.12, 1.0], alpha: 0.85 }));
+    g.add(auraShell({ r: 0.33, h: 1.45, add: false, c0: [0.25, 0.03, 0.55], c1: [0.5, 0.12, 0.95], speed: 2.6, alpha: 0.0, rim: 0.95, lift: 0.14, seed: 5, front: 0.2 }));
+    g.add(auraShell({ r: 0.4, h: 1.65, add: false, c0: [0.01, 0.0, 0.025], c1: [0.14, 0.02, 0.28], speed: 1.9, alpha: 0.95, rim: 0.4, lift: 0.4, seed: 1, front: 0.32 }));
+    g.add(auraSparks({ n: 26, c: [0.8, 0.3, 1.5], size: 0.05, speed: 0.6 }));
+  } else { // ✨ 빛의 오라: 금빛 · 흰 불꽃 + 반짝이 + 발밑 빛 고리
+    g.add(auraGround({ add: true, c: [0.9, 0.62, 0.2], ring: [1.6, 1.3, 0.6], alpha: 0.5 }));
+    g.add(auraShell({ r: 0.34, h: 1.45, add: true, c0: [0.8, 0.42, 0.02], c1: [1.3, 0.95, 0.3], speed: 1.6, alpha: 0.3, rim: 0.7, lift: 0.2, seed: 2 }));
+    g.add(auraShell({ r: 0.39, h: 1.65, add: true, c0: [1.0, 0.8, 0.35], c1: [1.7, 1.6, 1.2], speed: 2.3, alpha: 0.0, rim: 0.8, lift: 0.1, seed: 7 }));
+    g.add(auraSparks({ n: 24, c: [1.7, 1.3, 0.55], size: 0.075, speed: 0.5, star: true }));
+  }
+  g.userData.aura = true;
+}
+export const ACC_SLOTS = { face: '얼굴', head: '머리', top: '머리 위', back: '등', body: '옷', neck: '목', bag: '가방', feet: '신발', hands: '손', weapon: '무기', aura: '오라 · 💻 일할 때만', ride: '탈것' };
 export function makeAcc(id) {
   const g = new THREE.Group(); g.userData.id = id;
   const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.scale.set(sx, sy, sz); g.add(m); return m; };
@@ -1147,6 +1251,7 @@ export function makeAcc(id) {
       g.userData.tail = tg;
       break;
     }
+    case 'darkaura': case 'lightaura': auraModel(g, id); break;
     case 'starmoon': { // 머리 위 둥둥 별 · 달
       const sg = new THREE.Group(); sg.position.y = H0 + 0.48; g.add(sg);
       const moon = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.032, 10, 24, Math.PI * 1.3), AM.moon); moon.rotation.z = 1.2; sg.add(moon);
@@ -1403,8 +1508,10 @@ export class Avatar {
         arm.add(sg); this.accExtra.push(sg);
       }
     }
-    this.syncWeapon?.();
+    this.syncWeapon?.(); this.syncAura();
   }
+  /* 🌌 오라는 💻 일하기 중에만 보임 (12-10 사용자). 부티크 입어보기 · 확인 그림은 auraAlways */
+  syncAura() { for (const a of this.accGroup?.children || []) if (a.userData.aura) a.visible = !!(this.working || this.auraAlways); }
   dance(dt) {
     const t = (this.danceT += dt), b = t * 2.1 * Math.PI; // 약 126 BPM
     const L = this.legL, R = this.legR, aL = this.armL, aR = this.armR, B = this.body, sn = Math.sin, cs = Math.cos;
@@ -1494,7 +1601,7 @@ export class Avatar {
   }
   setWorking(on) {
     if (on === this.working) return;
-    this.working = on;
+    this.working = on; this.syncAura();
     if (on) {
       const t = workTextures()[2];
       this.workSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: t.tex, depthWrite: false, transparent: true }));
