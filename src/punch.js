@@ -4,7 +4,7 @@ import { drawPunchBoard } from './punchboard.js';
 
 const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const LS = 'work-punch-day';
-export const PRIZE_FROM = '2026-12-09'; /* 🏆 이날부터 매일 1등 20만 원 (서버 docs/punch_prize.sql과 같게) */
+export const PRIZE_FROM = '2026-12-09'; /* 🏆 이날부터 매일 상금 (12-10 순위부터 1등 3만 · 2등 20만 · 3등 1만 — 서버 docs/punch_prize_1210.sql) */
 
 export function createPunchRank({ supa, money, me, board, send, onFloor2, sys }) {
   let list = [], day = kstDay(), flash = 0, lastFetch = 0, serverOk = !!supa;

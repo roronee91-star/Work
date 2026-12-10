@@ -3,11 +3,11 @@
 > 새 채팅에서 **이 문서 하나만 먼저 읽으면** 이어서 작업할 수 있게 정리했다.
 
 ### 🗓 지금 상태 한눈에 (12-10 기준 — 자세한 건 맨 아래 날짜별 절)
-- **켜진 것**: 서버 지갑(돈 · 아이템은 서버 함수로만) · 💼 시급 2배(2층 💻 일하기 + 한국 시간 11~17시) · ⛄ 눈사람 마당(정원 가운데) · 🎄 크리스마스 출석 · 🛴 레이스(아이템 5종 랜덤) · 결투 · 부티크(남성 · 명품 · 무기 · 👑 공주 · 왕자 칸, 👀 입어보기) · 💆 4층 안마의자 · 🎂 생일 · 롤링페이퍼 · 📈 주가 10분마다 · 🥊 샌드백 오늘의 순위(2층 동쪽 벽 전광판) + **매일 1등 20만 · 2등 3만 · 3등 1만** · 🙏 오늘의 덕담(+3만, 추천 1위 +2만, 정문 대형 현수막) · 덕담 · 업무 버튼 새 글 숫자 뱃지.
+- **켜진 것**: 서버 지갑(돈 · 아이템은 서버 함수로만) · 💼 시급 2배(2층 💻 일하기 + 한국 시간 11~17시) · ⛄ 눈사람 마당(정원 가운데) · 🎄 크리스마스 출석 · 🛴 레이스(아이템 5종 랜덤) · 결투 · 부티크(남성 · 명품 · 무기 · 👑 공주 · 왕자 칸, 👀 입어보기) · 💆 4층 안마의자 · 🎂 생일 · 롤링페이퍼 · 📈 주가 10분마다 · 🥊 샌드백 오늘의 순위(2층 동쪽 벽 전광판) + **매일 상금(12-10 순위부터 2등 20만 · 1등 3만 · 3등 1만)** · 🙏 오늘의 덕담(+3만, 추천 1위 +2만, 정문 대형 현수막) · 덕담 · 업무 버튼 새 글 숫자 뱃지.
 - **꺼 둔 것**: 🏘 부동산 분양 · 🛋 가구점(config `estate: false`, 다시 켜지 말 것) · ⛄ 눈싸움(config `snowfight: false`, 12-08) · 🎄 대형 트리(눈사람 마당으로 바뀜).
 - **기간 한정**: 👑 공주 · 왕자 50% 할인은 **12-11 0시(KST)에 저절로 끝남**(royal_sale.sql + shop.js `SALE_END`). 예전 지갑 되찾기는 12/4에 닫힘.
 - **사용자가 Supabase에서 실행 완료한 SQL**: security.sql · snow50k.sql · security_patch1.sql · menswear.sql · estate.sql · furniture.sql · snowman.sql · restore_items_1127.sql · work_bonus.sql · restore_all_1127.sql · punch.sql · snowman_move.sql · birthday.sql · items_1204.sql · stock10m.sql · royal.sql · royal_sale.sql · punch_prize.sql · punch_prize_pay.sql · punch_cap.sql · 담이 70만 원 환불(인라인).
-- **실행 확인 못 한 SQL**: aura.sql(오라 가격) · blessing.sql(덕담 — 사이트에서 보내기 되면 된 것) · restore_xmas_1130.sql · restore_money_1130.sql · restore_kim_1130.sql(김아무개 산타) · check_items_1127.sql(읽기 전용).
+- **실행 확인 못 한 SQL**: punch_prize_1210.sql(샌드백 2등 20만) · aura.sql(오라 가격) · blessing.sql(덕담 — 사이트에서 보내기 되면 된 것) · restore_xmas_1130.sql · restore_money_1130.sql · restore_kim_1130.sql(김아무개 산타) · check_items_1127.sql(읽기 전용).
 - **남은 것 / 지켜볼 것**: 샌드백 매크로 의심 1등이 나오면 점수 지우는 SQL 만들어 주기. 덕담 1위 상금(+2만)이 실제로 들어가는지. 시급 2배는 '일하기 중'을 화면이 알려 주는 값이라 서버가 확인 못 함.
 - **SQL 붙여 넣기 주의**: `insert into wallet_ledger`가 들어간 SQL은 RLS 경고 → 'Run and enable RLS'를 누르면 `)`가 붙어 오류. 돈 넣는 SQL은 update + stocks 표시 키로. 휴대폰 편집기가 끝에 `)`를 더 붙이기도 함.
 - **배포 습관**: `python3 tools/stamp.py` → `node --input-type=module --check < 파일` → 작업 브랜치 push → `git push origin HEAD:main`. SQL은 사용자에게 붙여 넣기용 내용 또는 raw 링크로.
@@ -494,3 +494,7 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 - `RAMPS` 4개(s 104 · 184 · 298 · 411, 길이 5.5m · 높이 1.15m): 위에 있으면 `st.groundH`가 올라가고(main.js가 race.driving일 때 myAvatar.ground = race.groundH), 끝을 지나면 vy = 2.5 + 속도×0.33(최대 9)로 날아오름 + player.jc 올려서 다른 화면도 점프. 결과 창 '🛹 점프대'. 레이스 중 카메라는 점프 높이를 0.85만큼 따라감.
 - 장애물 · 점프대(OBS 그룹)는 레이스 중에만 보임(평소엔 자동차 길).
 - 확인: 혼자 달리기로 드럼통 쾅 · 점프대 비행 확인(번개 4배면 70m 가까이 날아감). 바리케이드 · 기름 · 점프로 넘기 · 움직이는 문은 따로 시험 못 함.
+
+## 🥊 샌드백 상금 2등 20만 (12-10, 사용자: '1등이 아니라 2등에게 20만 원' → '1등 3만으로 맞바꾸기 · 오늘 순위부터')
+- **docs/punch_prize_1210.sql**: `punch_prize_claim`에서 day ≥ '2026-12-10'이면 1등 30,000 · 2등 200,000 · 3등 10,000, 12-09는 예전(1등 20만). 사용자 실행 필요 — 실행 전에는 12-10 순위도 예전 금액으로 지급됨.
+- 전광판 머리띠 '🏆 2등 20만 · 1등 3만 · 3등 1만 원'(punchboard.js). 소식 '2026-12-10s'.
