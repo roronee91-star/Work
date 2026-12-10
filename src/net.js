@@ -26,7 +26,7 @@ export function connect(me, handlers) {
   let close = () => {};
   let reconnect = () => {};
 
-  let floorNow = -1, setFloor = () => {};
+  let floorNow = -1, setFloor = () => {}, presence = () => null;
   const floorTopic = (f) => `work-tower-88f-f${f}`;
   if (supa) {
     let channel = null, fch = null;
@@ -40,7 +40,16 @@ export function connect(me, handlers) {
         .on('broadcast', { event: 'sync' }, () => handlers.onSync?.('floor'))
         .subscribe((status) => { if (status === 'SUBSCRIBED' && fch === c) { c.send({ type: 'broadcast', event: 'sync', payload: { id: me.id } }); handlers.onSync?.('floor'); } });
     };
-    setFloor = (f) => { if (f !== floorNow) openFloor(f); };
+    let trackT = 0;
+    const retrack = () => { clearTimeout(trackT); trackT = setTimeout(() => { if (channel?.state === 'joined') channel.track({ name: me.name, color: me.color, floor: floorNow }).catch?.(() => {}); }, 1500); }; /* 층을 옮기면 접속자 목록의 층도 (잠깐 모아서 한 번) */
+    setFloor = (f) => { if (f !== floorNow) { openFloor(f); retrack(); } };
+    /* 👥 접속자 목록: 서버(Supabase)가 모두에게 똑같이 알려 주는 '지금 연결된 사람' 목록 → 사람마다 숫자가 다르지 않게 */
+    presence = () => {
+      if (channel?.state !== 'joined') return null;
+      const st = channel.presenceState(), out = [];
+      for (const [id, metas] of Object.entries(st)) { const m = metas?.[metas.length - 1]; if (m?.name) out.push({ id, name: String(m.name).slice(0, 16), floor: Number.isInteger(m.floor) ? m.floor : -1 }); }
+      return out.some((x) => x.id === me.id) ? out : null; /* 내가 아직 안 보이면(막 연결 중) 예전 방식으로 */
+    };
     const open = () => {
       if (channel) { try { supa.removeChannel(channel); } catch {} }
       channel = supa.channel('work-tower-88f', {
@@ -58,7 +67,7 @@ export function connect(me, handlers) {
         .on('presence', { event: 'leave' }, ({ key }) => { const t = lastSeen.get(key); if (t) lastSeen.set(key, Math.min(t, performance.now() - 90000)); })
         .subscribe(async (status) => {
           if (status === 'SUBSCRIBED') {
-            await channel.track({ name: me.name, color: me.color });
+            await channel.track({ name: me.name, color: me.color, floor: floorNow });
             handlers.onStatus('온라인 · 실시간 연결됨', true);
             channel.send({ type: 'broadcast', event: 'sync', payload: { id: me.id } });
             handlers.onSync?.('all');
@@ -142,6 +151,7 @@ export function connect(me, handlers) {
   return {
     sendState(p, all = false) { if (all) sendRaw('state', p); else sendFloor(p); }, // all: 모두에게(공용) / 아니면 같은 층에만
     setFloor(f) { setFloor(f); },
+    presence() { return presence(); },
     sendChat(m) { sendRaw('chat', m); },
     sendEvent(e) { sendRaw('ev', e); }, // 결투 같은 놀이용 알림
     close() { clearInterval(sweep); close(); },

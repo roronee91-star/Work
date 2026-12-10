@@ -1329,8 +1329,17 @@ function updatePeers(dt) {
     p.av.animate(dt, p.sp, now);
   }
 }
+/* 👥 접속자: 서버 연결 목록(presence)이 있으면 그걸로 → 모두에게 같은 숫자. 같은 이름은 한 명으로. 층은 실제 움직임 정보가 있으면 그걸 씀 */
+function onlineRows() {
+  const pr = net?.presence?.();
+  const others = [...peers.values()];
+  if (!pr) return others;
+  const byId = new Map(others.map((p) => [p.id, p])), seen = new Set([me.name]), out = [];
+  for (const x of pr) { if (x.id === me.id || seen.has(x.name)) continue; seen.add(x.name); const p = byId.get(x.id); out.push({ name: x.name, floor: p ? p.floor : x.floor }); }
+  return out;
+}
 function updateOnline() {
-  $('onlineCount').textContent = peers.size + 1;
+  $('onlineCount').textContent = onlineRows().length + 1;
 }
 
 // ---------- 채팅 ----------
@@ -1534,7 +1543,8 @@ function renderOnline() {
   const tb = document.querySelector('.topbar').getBoundingClientRect();
   box.style.top = `${Math.round(tb.bottom + 6)}px`;
   const fl = (f) => FLOORS[f]?.label || '';
-  const rows = [{ name: me.name, floor: player.floor, me: true }, ...[...peers.values()].sort((a, b) => (a.floor - b.floor) || String(a.name).localeCompare(b.name, 'ko'))];
+  updateOnline();
+  const rows = [{ name: me.name, floor: player.floor, me: true }, ...onlineRows().sort((a, b) => (a.floor - b.floor) || String(a.name).localeCompare(b.name, 'ko'))];
   const html = rows.map((p) => `<li${p.me ? ' class="me"' : ` data-name="${esc(p.name)}" title="눌러서 업무 요청"`}><i></i><span>${esc(p.name)}${p.me ? ' (나)' : ''}</span><small>${fl(p.floor)}</small></li>`).join('');
   $('onlineNum').textContent = rows.length;
   if (html !== onlineHtml) { onlineHtml = html; $('onlineList').innerHTML = html; }
