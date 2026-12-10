@@ -1,12 +1,15 @@
-# WORK 메타버스 사옥 — 인수인계 (2026-11-27 갱신)
+# WORK 메타버스 사옥 — 인수인계 (2026-12-10 갱신)
 
 > 새 채팅에서 **이 문서 하나만 먼저 읽으면** 이어서 작업할 수 있게 정리했다.
 
-### 🗓 지금 상태 한눈에 (11-27 기준 — 자세한 건 맨 아래 날짜별 절)
-- **켜진 것**: 서버 지갑(돈 · 아이템은 서버 함수로만) · 💼 시급 2배(2층 💻 일하기 + 한국 시간 11~17시, work_bonus.sql ✅) · ⛄ 눈사람 마당(snowman.sql ✅) · 📦 예전 아이템 되찾기(restore_all_1127.sql ✅, **12/4 0시까지**) · 🎄 크리스마스 출석 · 눈싸움(하루 5만) · 레이스 · 결투 · 부티크(남성 칸 포함).
-- **꺼 둔 것**: 🏘 부동산 분양 · 🛋 가구점(config `estate: false`, 코드는 남김 · 산 사람 없음). 다시 켜지 말 것 — 사용자가 '나중에 고민되면'.
-- **사용자가 Supabase에서 실행 완료한 SQL**: security.sql · snow50k.sql · security_patch1.sql · menswear.sql · estate.sql · furniture.sql · snowman.sql · restore_items_1127.sql · work_bonus.sql · restore_all_1127.sql. (estate_refund.sql은 필요 없음, check_items_1127.sql은 읽기 전용 · 결과 못 받음)
-- **남은 것 / 지켜볼 것**: 아이템 사라짐 추가 제보 → restore_items_1127.sql의 values 줄만 바꿔 실행 안내. 12/4 이후 되찾기 자동으로 닫힘. 시급 2배는 '일하기 중' 여부를 화면이 알려 주는 값이라 서버가 확인 못 함.
+### 🗓 지금 상태 한눈에 (12-10 기준 — 자세한 건 맨 아래 날짜별 절)
+- **켜진 것**: 서버 지갑(돈 · 아이템은 서버 함수로만) · 💼 시급 2배(2층 💻 일하기 + 한국 시간 11~17시) · ⛄ 눈사람 마당(정원 가운데) · 🎄 크리스마스 출석 · 🛴 레이스(아이템 5종 랜덤) · 결투 · 부티크(남성 · 명품 · 무기 · 👑 공주 · 왕자 칸, 👀 입어보기) · 💆 4층 안마의자 · 🎂 생일 · 롤링페이퍼 · 📈 주가 10분마다 · 🥊 샌드백 오늘의 순위(2층 동쪽 벽 전광판) + **매일 1등 20만 · 2등 3만 · 3등 1만** · 🙏 오늘의 덕담(+3만, 추천 1위 +2만, 정문 대형 현수막) · 덕담 · 업무 버튼 새 글 숫자 뱃지.
+- **꺼 둔 것**: 🏘 부동산 분양 · 🛋 가구점(config `estate: false`, 다시 켜지 말 것) · ⛄ 눈싸움(config `snowfight: false`, 12-08) · 🎄 대형 트리(눈사람 마당으로 바뀜).
+- **기간 한정**: 👑 공주 · 왕자 50% 할인은 **12-11 0시(KST)에 저절로 끝남**(royal_sale.sql + shop.js `SALE_END`). 예전 지갑 되찾기는 12/4에 닫힘.
+- **사용자가 Supabase에서 실행 완료한 SQL**: security.sql · snow50k.sql · security_patch1.sql · menswear.sql · estate.sql · furniture.sql · snowman.sql · restore_items_1127.sql · work_bonus.sql · restore_all_1127.sql · punch.sql · snowman_move.sql · birthday.sql · items_1204.sql · stock10m.sql · royal.sql · royal_sale.sql · punch_prize.sql · punch_prize_pay.sql · punch_cap.sql · 담이 70만 원 환불(인라인).
+- **실행 확인 못 한 SQL**: blessing.sql(덕담 — 사이트에서 보내기 되면 된 것) · restore_xmas_1130.sql · restore_money_1130.sql · restore_kim_1130.sql(김아무개 산타) · check_items_1127.sql(읽기 전용).
+- **남은 것 / 지켜볼 것**: 샌드백 매크로 의심 1등이 나오면 점수 지우는 SQL 만들어 주기. 덕담 1위 상금(+2만)이 실제로 들어가는지. 시급 2배는 '일하기 중'을 화면이 알려 주는 값이라 서버가 확인 못 함.
+- **SQL 붙여 넣기 주의**: `insert into wallet_ledger`가 들어간 SQL은 RLS 경고 → 'Run and enable RLS'를 누르면 `)`가 붙어 오류. 돈 넣는 SQL은 update + stocks 표시 키로. 휴대폰 편집기가 끝에 `)`를 더 붙이기도 함.
 - **배포 습관**: `python3 tools/stamp.py` → `node --input-type=module --check < 파일` → 작업 브랜치 push → `git push origin HEAD:main`. SQL은 사용자에게 붙여 넣기용 내용 또는 raw 링크로.
 
 ---
@@ -438,10 +441,22 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 - 서버 **docs/blessing.sql**: blessings(day, from, to, text · 하루 한 사람 한 개) · blessing_likes(누구나 읽기). `blessing_add`(자기 자신 X, +30,000) · `blessing_like`(오늘 것만, 내 것 X, 한 번) · `blessing_top(day)`(추천 1개 이상 1위, 같으면 먼저 쓴 것) · `blessing_prize_claim`(지난날 1위 작성자 +20,000, stocks.__bprize). wallet_ledger insert 없음.
 - `src/blessing.js`: 들어오고 다른 창이 3초 이상 없을 때 오늘 안 썼으면 #blessModal(쓰기 탭). 위쪽 🙏 덕담 버튼(#btnBless, 안 썼으면 '+3만'). 받는 사람 고르기 = 접속자 + wallets 최근 80명 datalist. 👍 오늘의 덕담 탭(1위 🏆). 이벤트 {t:'bless'}로 받는 사람 알림 · 목록 새로고침.
 - 정문 대형 세로 현수막(12-09 '옥상에서 3층까지'): 5.6×8.4m, 옥상 난간 16.2m에서 아래로, z HZ+0.32, 캔버스 1200×1800 `drawBlessBanner`(어제 1위, 없으면 '오늘의 덕담을 남겨 주세요'). 날짜 바뀌면 다시 그림.
-- 12-10 '1등이 20만 원 못 받았대' → 원인 추정: 자정 전부터 화면을 켜 둔 채였거나(들어올 때 한 번만 확인) 순위 목록 실패 때 serverOk가 꺼져 claim이 건너뜀 → punch.js: 날짜 바뀌면 · 10분마다 claim, serverOk 대신 supa로 판단. 밀린 상금은 **docs/punch_prize_pay.sql**(같은 __pprize 표시, 두 번 실행해도 한 번만).
-- 12-10 '샌드백 1만 점?' → 서버 순위는 4,500점에서 잘림(상금 영향 없음). 채팅 · 내 기록엔 그대로 보였음 → 오토클릭/여러 손가락 연타 막으려 펀치 간격 0.08초 미만 무시 (main.js punch).
-- 12-10 사용자: '많이 쳐도 되게, 넓혀' → 연타 제한 빼고 최고점 99,999로 (docs/punch_cap.sql, punch.js onEvent). **실행 완료**
-- 12-10 자동 클릭 막기(main.js punch/endGame): 0.04초보다 빠른 펀치 무시(1초 25번), 간격 30개 이상인데 흔들림(sd/평균) 6% 미만이면 기계로 보고 채팅 · 순위 · 내 기록에 안 올림. 시각은 e.timeStamp 사용.
-- 12-10 '매크로를 사람처럼 섞어 쓰는 사람' → 매크로 잡기 보강(main.js): 가짜(isTrusted=false) 클릭·키 무시, 30번 넘게 친 판에서 ①간격 흔들림 6% 미만 ②누르고 있는 시간 표준편차 2ms 미만이나 4% 미만 ③화면 같은 점(1px)만 2곳 이하 → 순위·채팅·내 기록 제외.
-- 12-10 덕담 버튼에 새 덕담 숫자 뱃지(#blessNew .nbadge): 덕담판을 본 뒤 새로 올라온 남의 덕담 수. 본 목록은 localStorage work-bless-seen(그날 id). 새 덕담 알림·3분마다 갱신.
-- 12-10 업무 요청 뱃지(#reqBadge)도 덕담처럼 '아직 안 본 새 받은 요청 수'로 바꿈 (전엔 안 끝난 받은 요청 수). 본 목록 localStorage work-req-seen(id, 최대 300) · 처음 한 번은 기존 요청을 본 것으로. 받은 요청 칸 열면 사라짐.
+- ⚠️ blessing.sql 실행 여부는 사용자에게 확인 못 함. 사이트에서 덕담 보내기가 되고 '+30,000원'이 들어오면 실행된 것. 안 되면(이 브라우저에만 저장) blessing.sql 다시 안내.
+- 12-10 새 덕담 숫자 뱃지(#blessNew, css `.nbadge`): 덕담판(👍 탭)을 본 뒤 새로 올라온 **남의** 덕담 수. 본 목록 localStorage `work-bless-seen`({day, ids}). 새 덕담 알림({t:'bless',k:'add'})이면 창이 닫혀 있어도 다시 불러옴 + 3분마다 맞춤.
+
+## 🏆 샌드백 상금 못 받음 · 최고점 · 매크로 (12-10)
+- '1등이 20만 원 못 받았대' → 원인 추정: 상금은 들어올 때(5초 뒤) 한 번만 확인 → 자정 전부터 화면을 켜 둔 사람은 못 받음. 또 순위 목록을 한 번 못 불러오면 serverOk가 꺼져 claim을 건너뜀.
+  - punch.js: 날짜 바뀌면 3초 뒤 · 10분마다 claim, 조건은 serverOk 대신 `supa`.
+  - 밀린 상금 **docs/punch_prize_pay.sql**(12-09~어제 1~3등 중 `__pprize`에 그날이 없는 사람에게 직접 지급, 두 번 실행해도 한 번만, 맨 아래 '받음' 표). ✅ 12-10 실행 완료.
+  - Supabase 휴대폰 편집기가 붙여 넣을 때 맨 끝에 `)`를 하나 더 붙여 오류 날 때가 있음 → '혼자 있는 `)` 줄 지우고 Run' 안내.
+- '누가 1만 점?' → 서버 순위는 그때 4,500점에서 잘렸음(상금 영향 없음). 채팅 · 내 기록에만 그대로 보였음. 펀치 속도 제한이 없어서 자동 클릭/여러 손가락 연타로 가능했음.
+  - 사용자: '많이 쳐도 되게, 넓혀' → 최고점 **99,999**(docs/punch_cap.sql ✅ 12-10 실행 완료, punch.js onEvent도 99,999).
+- 매크로 막기 (main.js `punch` · `looksLikeBot` · `endGame`, 사용자 OK):
+  - 시각은 `e.timeStamp`. 0.04초보다 빠른 펀치는 무시(1초 25번까지). `isTrusted=false`(스크립트가 만든 가짜 클릭 · 키)는 무시.
+  - 30번 넘게 친 판에서 ① 간격 흔들림(sd/평균) 6% 미만 ② 누르고 있는 시간(pointerdown→up, keydown→up) sd 2ms 미만이나 4% 미만 ③ 화면 같은 점(1px)만 2곳 이하 → '🤖 매크로로 보여서 순위엔 안 올라가요', 순위 · 채팅 · 내 기록 모두 제외.
+  - 가짜 데이터로만 시험(사람 통과 · 간격 섞은 매크로 걸림). 실제 매크로로는 시험 못 함. 점수는 화면에서 계산하므로 100% 막을 수는 없음 → 이상한 1등은 이름 · 날짜 받아 SQL로 punch_scores 지우기(아직 안 만듦).
+
+## 📋 업무 요청 뱃지 (12-10, 사용자: '업무요청도 덕담처럼')
+- #reqBadge = 받은 요청 중 **아직 안 본 새 요청 수**(전엔 '안 끝난 받은 요청 수'). 받은 요청 칸을 열면 사라짐. 안 끝낸 수는 창 안 '받은 요청' 탭 옆 숫자.
+- 본 목록 localStorage `work-req-seen`(id 최대 300). 처음 한 번은 이미 있던 요청을 본 것으로 침. 새 요청 알림 · 90초마다 새로고침 때 갱신.
+- 로컬 확인용으로 `window.__work`에 `reqs` 추가(로컬에서만 열림).
