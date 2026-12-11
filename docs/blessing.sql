@@ -49,7 +49,7 @@ create or replace function public.blessing_top(p_day text) returns table (id big
   where b.day = p_day group by b.id having count(l.liker) >= 1 order by count(l.liker) desc, b.created_at asc limit 1
 $$;
 
-/* 지난날 1위 덕담 작성자 상금 20,000원 (날마다 한 번) */
+/* 지난날 1위 덕담 작성자 상금 100,000원 (12-10~) (날마다 한 번) */
 create or replace function public.blessing_prize_claim(p_name text, p_key text) returns wallets language plpgsql security definer set search_path = public as $$
 declare w wallets; d text; got jsonb; top text;
 begin
@@ -58,7 +58,7 @@ begin
   for d in select distinct day from blessings where from_name = p_name and day < _kst_day() and day >= '2026-12-09' loop
     if got ? d then continue; end if;
     select from_name into top from blessing_top(d);
-    if top = p_name then w.cash := w.cash + 20000; got := got || to_jsonb(d); end if;
+    if top = p_name then w.cash := w.cash + 100000; got := got || to_jsonb(d); end if;
   end loop;
   w.stocks := jsonb_set(coalesce(w.stocks, '{}'::jsonb), '{__bprize}', got);
   return _save(w);
