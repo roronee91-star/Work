@@ -652,3 +652,25 @@ dl.wal small { color: var(--muted); font-size: 11px; margin-left: 4px; }
 .nbadge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #ff3b30; color: #fff; font: 800 12px/20px system-ui, sans-serif; text-align: center; text-decoration: none; box-shadow: 0 0 0 2px #fff; pointer-events: none; animation: nbPop .35s ease-out; }
 .nbadge[hidden] { display: none; }
 @keyframes nbPop { 0% { transform: scale(.3); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+/* 🎱 다 같이 미로 (12-11) */
+#mazeHud { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 16px; background: rgba(15,20,36,.86); color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap; pointer-events: none; z-index: 6; font-variant-numeric: tabular-nums; }
+#mazeHud b { color: #ffd76a; font-size: 17px; }
+#mazeHud .team { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+#mazeHud .team i { font-style: normal; font-size: 13px; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.12); }
+#mazeHud .team i.on { background: #ffcf3a; color: #222; }
+#mazeHud .team i.me { outline: 2px solid #6aa6ff; }
+#mazePad { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); width: max-content; white-space: nowrap; text-align: center; z-index: 7; user-select: none; -webkit-user-select: none; touch-action: none; }
+#mazePad p { margin: 0 auto 10px; display: table; padding: 6px 14px; border-radius: 12px; background: rgba(15,20,36,.86); color: #fff; font-weight: 800; font-size: 15px; }
+#mazePad button { width: 112px; height: 84px; margin: 0 8px; border-radius: 22px; border: 0; font-size: 44px; background: linear-gradient(#6aa6ff,#3b6fe0); color: #fff; box-shadow: 0 7px 0 #24479a, 0 10px 22px rgba(0,0,0,.45); touch-action: none; }
+#mazePad button.on { transform: translateY(5px); box-shadow: 0 2px 0 #24479a, 0 4px 10px rgba(0,0,0,.4); background: linear-gradient(#ffd76a,#f5a623); }
+#mazePad small { display: table; margin: 12px auto 0; padding: 4px 12px; border-radius: 10px; background: rgba(15,20,36,.8); color: #fff; font-size: 12px; }
+#mazePop { position: absolute; top: 34%; left: 50%; transform: translateX(-50%); padding: 10px 20px; border-radius: 14px; background: rgba(15,20,36,.88); color: #fff; font-size: 20px; font-weight: 900; pointer-events: none; z-index: 8; }
+#mazeRes { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); min-width: 300px; max-width: 92vw; padding: 22px 28px; border-radius: 20px; background: rgba(20,26,44,.96); color: #fff; text-align: center; z-index: 20; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+#mazeRes h2 { margin: 0 0 6px; font-size: 28px; color: #ffd76a; }
+#mazeRes p { margin: 6px 0; font-size: 15px; }
+#mazeRes p.t { opacity: .8; }
+#mazeRes em { display: block; font-style: normal; font-size: 21px; font-weight: 900; color: #7dffa8; margin: 10px 0; }
+#mazeRes button { margin-top: 10px; padding: 10px 26px; border: 0; border-radius: 12px; background: #ffcf3a; color: #222; font-weight: 800; font-size: 15px; }
+#mazeQuit { position: absolute; top: 64px; right: 14px; z-index: 7; padding: 8px 14px; border: 0; border-radius: 12px; background: rgba(15,20,36,.86); color: #fff; font-weight: 700; }
+@media (max-width: 640px) { #mazeHud { top: 58px; font-size: 13px; } #mazePad button { width: 92px; height: 74px; font-size: 38px; } #mazeQuit { top: 112px; } }

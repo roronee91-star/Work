@@ -22,6 +22,7 @@ import { createShop, createShopUI, SHOP, ITEMS } from './shop.js';
 import { createSnowField, createSnowFight } from './snow.js';
 import { createXmas } from './advent.js';
 import { createRace, createRaceTrack, RACE, inRaceZone, inSkyZone } from './race.js';
+import { createMaze, inMazeRing } from './maze.js';
 import { createPartyStage, inParty, DANCES } from './party.js';
 import { createVillage, createEstate, createHomeInterior, inVillage, VILLAGE, WALK, UNITS, homeFloor, unitOfFloor, doorSpot, HOME_Y, GY, terrainH } from './estate.js';
 import { startAudio, setMuted, isMuted, playThump, playBeep } from './audio.js';
@@ -206,7 +207,7 @@ const duel = createDuel({
     sendState(true);
   },
 });
-const busy = () => game.on || duel.fighting || ride.mine || race?.driving;
+const busy = () => game.on || duel.fighting || ride.mine || race?.driving || maze?.playing;
 // 📋 업무 요청
 const reqs = createRequests({
   $, me, esc: (t) => esc(t), openModal: (id) => openModal(id), sys: (t) => sysMessage(t), toast: (t) => toast(t),
@@ -413,6 +414,18 @@ const race = createRace({
   avatar: () => myAvatar, peerAv: (id) => peers.get(id)?.av, /* 💥 박치기 · ⤒ 점프 (12-10) */
   spark: (x, y, z, n = 3) => { for (let i = 0; i < n; i++) hitSpark(1.6, { x, y, z }); },
   shake: (amt) => { camShake = Math.max(camShake, amt); },
+});
+// 🎱 다 같이 미로 (12-11): 정문 앞 광장 서쪽 테이블, 2~4명이 한 방향씩 맡아 판을 기울임
+const maze = createMaze({
+  $, me, peers, isTouch, scene, colliders: bld.floors[0].colliders, player: () => player, send: (e) => net?.sendEvent(e),
+  sys: (t) => sysMessage(t), toast: (t) => toast(t, null), beep: (f, d) => playBeep(f, d), knock: () => playBeep(180, 0.04),
+  ding: () => { playBeep(988, 0.12); setTimeout(() => playBeep(1319, 0.2), 130); },
+  changed: () => { clearTarget(); sendState(true); },
+  reward: (n) => {
+    if (!money.server) { money.earn(n); sysMessage(`🎱 상금 ${n.toLocaleString('ko-KR')}원이 지갑에 들어왔어요!`); return; }
+    const before = money.cash();
+    money.call('maze_reward', { p_amount: n }).then((r) => { const dc = Math.round((r?.cash ?? before) - before); sysMessage(dc > 0 ? `🎱 상금 ${dc.toLocaleString('ko-KR')}원이 지갑에 들어왔어요!` : '🎱 오늘 미로 상금 한도(9만 원)에 닿았어요'); }).catch(() => sysMessage('🎱 상금을 넣지 못했어요 (서버 준비 중)'));
+  },
 });
 // 🪩 옥상 파티 무대: 무대 위에서 💃 버튼(G 키) → 누를 때마다 다른 춤, 움직이면 멈춤
 const partyStage = createPartyStage(bld.floors[4]);
@@ -695,7 +708,7 @@ function enter() {
   placeAvatar(myAvatar, player);
   me.jt = Date.now();
   net = connect(me, {
-    onState, onChat: receiveChat, onLeave: removePeer, onSync: (scope) => { sendState(true, scope === 'all'); race.announce(); } /* 새로 온 사람에게 내 레이스 참가도 알림 */, onEvent: (e) => { duel.onEvent(e); reqs.onEvent(e); rideEvent(e); snowFight.onEvent(e); race.onEvent(e); estate.onEvent(e); snowmen.onEvent(e); punchRank.onEvent(e); birthday.onEvent(e); blessing.onEvent(e); },
+    onState, onChat: receiveChat, onLeave: removePeer, onSync: (scope) => { sendState(true, scope === 'all'); race.announce(); } /* 새로 온 사람에게 내 레이스 참가도 알림 */, onEvent: (e) => { maze.onEvent(e); duel.onEvent(e); reqs.onEvent(e); rideEvent(e); snowFight.onEvent(e); race.onEvent(e); estate.onEvent(e); snowmen.onEvent(e); punchRank.onEvent(e); birthday.onEvent(e); blessing.onEvent(e); },
     onStatus(text, online) { $('netText').textContent = text; $('netDot').classList.toggle('on', online); },
   });
   sysMessage(returning
@@ -836,7 +849,7 @@ function collide(x, z) {
 
 // 걸어 다닐 수 있는 범위: 층 안 / 1층은 부지 + 정문 앞 광장(🏁 레이스 참가 칸, RACE.plaza)
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
-const RECTS0 = [[-LOT + 0.4, -LOT + 0.4, LOT - 0.4, LOT - 0.4], [RACE.plaza.x0, LOT - 0.4, RACE.plaza.x1, RACE.plaza.z1], ...(ESTATE_ON ? [[WALK.x0, WALK.z0 + 0.25, WALK.x1, WALK.z1 - 0.25], [VILLAGE.x0 + 0.3, VILLAGE.z0 + 0.3, VILLAGE.x1 - 0.3, VILLAGE.z1 - 0.3]] : [])]; // 1층 걸을 수 있는 곳: 정원 · 정문 앞 광장 · 건널목 · 🏘 마을
+const RECTS0 = [[-LOT + 0.4, -LOT + 0.4, LOT - 0.4, LOT - 0.4], [RACE.plaza.x0, LOT - 0.4, RACE.plaza.x1, RACE.plaza.z1], [-15, 33, RACE.plaza.x0, RACE.plaza.z1] /* 🎱 미로 테이블 자리 (광장 서쪽) */, ...(ESTATE_ON ? [[WALK.x0, WALK.z0 + 0.25, WALK.x1, WALK.z1 - 0.25], [VILLAGE.x0 + 0.3, VILLAGE.z0 + 0.3, VILLAGE.x1 - 0.3, VILLAGE.z1 - 0.3]] : [])]; // 1층 걸을 수 있는 곳: 정원 · 정문 앞 광장 · 건널목 · 🏘 마을
 function clampFloor(f, x, z) {
   if (f >= BLDG_N) { const F = bld.floors[f], hx = (F.hx || 3) - 0.3, hz = (F.hz || 3) - 0.3; return [clampN(x, -hx, hx), clampN(z, -hz, hz)]; } // 🏠 집 안
   if (f === 0) { let best = [x, z], bd = Infinity; for (const [a, b, c, d] of RECTS0) { const cx = clampN(x, a, c), cz = clampN(z, b, d), dd = (cx - x) ** 2 + (cz - z) ** 2; if (dd < bd) { bd = dd; best = [cx, cz]; if (!dd) break; } } return best; }
@@ -854,6 +867,7 @@ function updatePlayer(dt) {
   if (keys.has('KeyA') || keys.has('ArrowLeft')) s -= 1;
   f -= joy.y; s += joy.x;
   if (floorOpen()) { f = 0; s = 0; } // 층 선택 창이 열려 있으면 멈춤 (방향키는 층 고르기에 씀)
+  if (maze.playing) { f = 0; s = 0; } // 🎱 미로 중엔 방향키 = 판 기울이기
   if ((Math.abs(f) > 0.05 || Math.abs(s) > 0.05) && moveTarget) clearTarget();
   const mag = Math.min(Math.hypot(f, s), 1);
   const run = keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(joy.x, joy.y) > 0.95;
@@ -941,6 +955,7 @@ function updatePlayer(dt) {
   else if (what === 'homeExit') { pr.textContent = isTouch ? '🚪 밖으로 나가기 (누르기)' : 'E  🚪 밖으로 나가기'; pr.hidden = false; }
   else if (what && what.door) { pr.textContent = doorText(what.door); pr.hidden = false; }
   else if (what === 'race') { pr.textContent = race.lobbyText; pr.hidden = false; }
+  else if (what === 'maze') { const t = maze.playing ? '' : maze.prompt(); pr.textContent = t; pr.hidden = !t; }
   else if (snowFight.inField) { pr.textContent = isTouch ? '❄ 버튼: 캐릭터가 보는 쪽으로 눈 던지기' : 'F  ❄ 눈 던지기 (캐릭터가 보는 쪽으로)'; pr.hidden = false; }
   else pr.hidden = true;
 }
@@ -975,6 +990,7 @@ function nearWhat() {
   if (SNOWMAN_ON && inYard(player.floor, player.x, player.z)) return snowmen.nearMine(player.x, player.z) && !snowmen.rolling ? 'smash' : 'yard'; // ⛄ 눈사람 마당
   if (sleigh && player.floor === 0 && !ride.flying && Math.hypot(player.x - (SLEIGH.x - 0.3), player.z - SLEIGH.z) < 2.0) return 'sleigh';
   if (!race.driving && (inRaceZone(player.floor, player.x, player.z) || inSkyZone(player.floor, player.x, player.z))) return 'race';
+  if (!race.driving && inMazeRing(player.floor, player.x, player.z)) return 'maze';
   if (Math.hypot(player.x - ELEV.x, player.z - ELEV.z) < 1.9) return 'elev';
   if (player.floor === 3) for (const b of BOOTHS) if (Math.hypot(player.x - b.spot.x, player.z - b.spot.z) < 0.85) return { booth: b };
   {
@@ -1155,6 +1171,7 @@ function insideTall(x, z) {
 }
 let camLift = 0;
 function officeCamPose(dt, out) {
+  if (maze.camPose(out)) { cam.cur = cam.dist; return out; } // 🎱 미로 중엔 테이블을 내려다봄
   const outside = player.floor === 0 && (Math.abs(player.x) > HX || Math.abs(player.z) > HZ);
   const HM = player.floor >= BLDG_N ? bld.floors[player.floor] : null, far = race.driving || (player.floor === 0 && player.x > LOT - 3); // 🏠 집 안 · 🏘 마을
   const fy = FLOORS[player.floor].y, top = HM ? (HM.ceil || 2.9) - 0.15 : player.floor === ROOF || outside ? 7 : CEIL - 0.15;
@@ -1450,6 +1467,7 @@ function interact() {
   if (ride.mine) { if (!ride.flying) rideLeave(); return; }
   if (what === 'sleigh') { rideJoin(); return; }
   if (what === 'race') return; // 칸에 들어가면 자동 참가
+  if (what === 'maze') { if (!maze.playing) maze.tryStart(); return; }
   if (player.sit) { standUp(); return; }
   if (what && what.booth) startGame(what.booth);
   else if (what && what.seat) sitDown(what.seat);
@@ -1954,7 +1972,7 @@ function frame() {
   if (SNOWMAN_ON) snowmen.update(dt);
   punchRank.update(dt);
   { const y = SNOWMAN_ON && mode === 'office' && inYard(player.floor, player.x, player.z); $('btnRoll').hidden = !(y && isTouch); if (y !== yardWas) { yardWas = y; if (y) sysMessage('⛄ 눈사람 마당이에요! F 키(휴대폰은 ⛄ 버튼)로 눈덩이를 만들어 굴려요. 큰 덩이를 놓고 작은 덩이를 굴려 와서 부딪히면 눈사람!'); } }
-  race.tick(); raceTrack.update(now); partyStage.update(now);
+  race.tick(); maze.tick(keys); raceTrack.update(now); partyStage.update(now);
   if (myAvatar && !race.driving && !race.running) { const zc = inRaceZone(player.floor, player.x, player.z) ? 'road' : inSkyZone(player.floor, player.x, player.z) ? 'sky' : null; if (!!zc !== race.joined) zc ? race.join(zc) : race.leave(); } // 🏁 칸 안 = 참가 (☁️ 하늘 코스 칸이면 하늘 코스)
   duelHost.root.visible = !(mode === 'office' && player.floor !== ARENA.floor); duelHost.animate(dt, 0, now);
   if (duelBot.root.visible) duelBot.animate(dt, 0, now);
@@ -1999,5 +2017,5 @@ requestAnimationFrame(() => {
 
 // 테스트용 훅
 // 🛡 11-26: 개발자 콘솔에서 돈 · 결투를 건드릴 수 있던 통로 → 서버 없는 로컬 데모(점검용)에서만 열어 둠
-if (!supa || /^(127\.0\.0\.1|localhost)$/.test(location.hostname)) window.__work = { reqs, blessing, birthday, punchRank, snowmen, estate, goHome, leaveHome, village, furnShop, furnUI, decoOpen, decoClose, decoTake, decoTap, decoRotate, nearWhat, danceTap, sitDown, race, advent, snowFight, shop, shopUI, money, ride, rideJoin, sleigh, FLY, duel, findPath, get mode() { return mode; }, get av() { return myAvatar; }, toggleDay, game, bld, collide, get day() { return dayVal; }, player, cam, orbit, peers, enter, keys, goFloor, chooseFloor };
+if (!supa || /^(127\.0\.0\.1|localhost)$/.test(location.hostname)) window.__work = { maze, reqs, blessing, birthday, punchRank, snowmen, estate, goHome, leaveHome, village, furnShop, furnUI, decoOpen, decoClose, decoTake, decoTap, decoRotate, nearWhat, danceTap, sitDown, race, advent, snowFight, shop, shopUI, money, ride, rideJoin, sleigh, FLY, duel, findPath, get mode() { return mode; }, get av() { return myAvatar; }, toggleDay, game, bld, collide, get day() { return dayVal; }, player, cam, orbit, peers, enter, keys, goFloor, chooseFloor };
 window.__workMain = true;

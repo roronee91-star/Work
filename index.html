@@ -22,10 +22,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="src/style.css?v=1211000002">
+  <link rel="stylesheet" href="src/style.css?v=1211131328">
   <script src="vendor/supabase/supabase.js"></script>
   <script type="importmap">
-    {"imports": {"three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/", "./src/advent.js": "./src/advent.js?v=1211000002", "./src/audio.js": "./src/audio.js?v=1211000002", "./src/avatar.js": "./src/avatar.js?v=1211000002", "./src/birthday.js": "./src/birthday.js?v=1211000002", "./src/blessing.js": "./src/blessing.js?v=1211000002", "./src/building.js": "./src/building.js?v=1211000002", "./src/config.js": "./src/config.js?v=1211000002", "./src/duel.js": "./src/duel.js?v=1211000002", "./src/estate.js": "./src/estate.js?v=1211000002", "./src/furniture.js": "./src/furniture.js?v=1211000002", "./src/garden.js": "./src/garden.js?v=1211000002", "./src/main.js": "./src/main.js?v=1211000002", "./src/money.js": "./src/money.js?v=1211000002", "./src/net.js": "./src/net.js?v=1211000002", "./src/news.js": "./src/news.js?v=1211000002", "./src/notices.js": "./src/notices.js?v=1211000002", "./src/party.js": "./src/party.js?v=1211000002", "./src/punch.js": "./src/punch.js?v=1211000002", "./src/punchboard.js": "./src/punchboard.js?v=1211000002", "./src/race.js": "./src/race.js?v=1211000002", "./src/requests.js": "./src/requests.js?v=1211000002", "./src/shaders.js": "./src/shaders.js?v=1211000002", "./src/shop.js": "./src/shop.js?v=1211000002", "./src/skyrace.js": "./src/skyrace.js?v=1211000002", "./src/snow.js": "./src/snow.js?v=1211000002", "./src/snowman.js": "./src/snowman.js?v=1211000002", "./src/world.js": "./src/world.js?v=1211000002", "./src/xmas.js": "./src/xmas.js?v=1211000002"}}
+    {"imports": {"three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/", "./src/advent.js": "./src/advent.js?v=1211131328", "./src/audio.js": "./src/audio.js?v=1211131328", "./src/avatar.js": "./src/avatar.js?v=1211131328", "./src/birthday.js": "./src/birthday.js?v=1211131328", "./src/blessing.js": "./src/blessing.js?v=1211131328", "./src/building.js": "./src/building.js?v=1211131328", "./src/config.js": "./src/config.js?v=1211131328", "./src/duel.js": "./src/duel.js?v=1211131328", "./src/estate.js": "./src/estate.js?v=1211131328", "./src/furniture.js": "./src/furniture.js?v=1211131328", "./src/garden.js": "./src/garden.js?v=1211131328", "./src/main.js": "./src/main.js?v=1211131328", "./src/maze.js": "./src/maze.js?v=1211131328", "./src/money.js": "./src/money.js?v=1211131328", "./src/net.js": "./src/net.js?v=1211131328", "./src/news.js": "./src/news.js?v=1211131328", "./src/notices.js": "./src/notices.js?v=1211131328", "./src/party.js": "./src/party.js?v=1211131328", "./src/punch.js": "./src/punch.js?v=1211131328", "./src/punchboard.js": "./src/punchboard.js?v=1211131328", "./src/race.js": "./src/race.js?v=1211131328", "./src/requests.js": "./src/requests.js?v=1211131328", "./src/shaders.js": "./src/shaders.js?v=1211131328", "./src/shop.js": "./src/shop.js?v=1211131328", "./src/skyrace.js": "./src/skyrace.js?v=1211131328", "./src/snow.js": "./src/snow.js?v=1211131328", "./src/snowman.js": "./src/snowman.js?v=1211131328", "./src/world.js": "./src/world.js?v=1211131328", "./src/xmas.js": "./src/xmas.js?v=1211131328"}}
   </script>
 </head>
 <body>
@@ -157,6 +157,11 @@
     <div id="raceSpeed" hidden></div>
     <div id="raceItem" hidden></div>
     <button id="raceQuit" hidden>✕ 그만하기</button>
+    <div id="mazeHud" hidden></div>
+    <div id="mazePad" hidden></div>
+    <div id="mazePop" hidden></div>
+    <div id="mazeRes" hidden></div>
+    <button id="mazeQuit" type="button" hidden>✕ 나가기</button>
     <div id="raceResult" hidden></div>
     <div id="snowHud" hidden></div>
     <div id="snowSplat" hidden></div>
