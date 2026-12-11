@@ -1,14 +1,14 @@
-# WORK 메타버스 사옥 — 인수인계 (2026-12-10 갱신)
+# WORK 메타버스 사옥 — 인수인계 (2026-12-11 갱신)
 
 > 새 채팅에서 **이 문서 하나만 먼저 읽으면** 이어서 작업할 수 있게 정리했다.
 
-### 🗓 지금 상태 한눈에 (12-10 기준 — 자세한 건 맨 아래 날짜별 절)
-- **켜진 것**: 서버 지갑(돈 · 아이템은 서버 함수로만) · 💼 시급 2배(2층 💻 일하기 + 한국 시간 11~17시) · ⛄ 눈사람 마당(정원 가운데) · 🎄 크리스마스 출석 · 🛴 레이스(아이템 5종 랜덤) · 결투 · 부티크(남성 · 명품 · 무기 · 👑 공주 · 왕자 칸, 👀 입어보기) · 💆 4층 안마의자 · 🎂 생일 · 롤링페이퍼 · 📈 주가 10분마다 · 🥊 샌드백 오늘의 순위(2층 동쪽 벽 전광판) + **매일 상금(12-10 순위부터 2등 20만 · 1등 3만 · 3등 1만)** · 🙏 오늘의 덕담(+3만, 추천 1위 +2만, 정문 대형 현수막) · 덕담 · 업무 버튼 새 글 숫자 뱃지.
+### 🗓 지금 상태 한눈에 (12-11 기준 — 자세한 건 맨 아래 날짜별 절)
+- **켜진 것**: 서버 지갑(돈 · 아이템은 서버 함수로만) · 💼 시급 2배(2층 💻 일하기 + 한국 시간 11~17시) · ⛄ 눈사람 마당(정원 가운데) · 🎄 크리스마스 출석 · 🛴 레이스(아이템 5종 랜덤) · 결투 · 부티크(남성 · 명품 · 무기 · 👑 공주 · 왕자 칸, 👀 입어보기) · 💆 4층 안마의자 · 🎂 생일 · 롤링페이퍼 · 📈 주가 10분마다 · 🥊 샌드백 오늘의 순위(2층 동쪽 벽 전광판) + **매일 상금(12-10 순위부터 2등 20만 · 1등 3만 · 3등 1만)** · 🙏 오늘의 덕담(+3만, 추천 1위 **+10만**(12-11~), 정문 대형 현수막) · 덕담 · 업무 버튼 새 글 숫자 뱃지 · 🛴 **☁️ 하늘 코스**(광장 레이스 칸 오른쪽, 12-10).
 - **꺼 둔 것**: 🏘 부동산 분양 · 🛋 가구점(config `estate: false`, 다시 켜지 말 것) · ⛄ 눈싸움(config `snowfight: false`, 12-08) · 🎄 대형 트리(눈사람 마당으로 바뀜).
 - **기간 한정**: 👑 공주 · 왕자 50% 할인은 **12-11 0시(KST)에 저절로 끝남**(royal_sale.sql + shop.js `SALE_END`). 예전 지갑 되찾기는 12/4에 닫힘.
-- **사용자가 Supabase에서 실행 완료한 SQL**: security.sql · snow50k.sql · security_patch1.sql · menswear.sql · estate.sql · furniture.sql · snowman.sql · restore_items_1127.sql · work_bonus.sql · restore_all_1127.sql · punch.sql · snowman_move.sql · birthday.sql · items_1204.sql · stock10m.sql · royal.sql · royal_sale.sql · punch_prize.sql · punch_prize_pay.sql · punch_cap.sql · punch_prize_1210.sql(12-10) · 담이 70만 원 환불(인라인).
+- **사용자가 Supabase에서 실행 완료한 SQL**: security.sql · snow50k.sql · security_patch1.sql · menswear.sql · estate.sql · furniture.sql · snowman.sql · restore_items_1127.sql · work_bonus.sql · restore_all_1127.sql · punch.sql · snowman_move.sql · birthday.sql · items_1204.sql · stock10m.sql · royal.sql · royal_sale.sql · punch_prize.sql · punch_prize_pay.sql · punch_cap.sql · punch_prize_1210.sql(12-10) · blessing_prize_100k.sql(12-11) · 담이 70만 원 환불(인라인).
 - **실행 확인 못 한 SQL**: aura.sql(오라 가격) · blessing.sql(덕담 — 사이트에서 보내기 되면 된 것) · restore_xmas_1130.sql · restore_money_1130.sql · restore_kim_1130.sql(김아무개 산타) · check_items_1127.sql(읽기 전용).
-- **남은 것 / 지켜볼 것**: 샌드백 매크로 의심 1등이 나오면 점수 지우는 SQL 만들어 주기. 덕담 1위 상금(+2만)이 실제로 들어가는지. 시급 2배는 '일하기 중'을 화면이 알려 주는 값이라 서버가 확인 못 함.
+- **남은 것 / 지켜볼 것**: 샌드백 매크로 의심 1등이 나오면 점수 지우는 SQL 만들어 주기. 덕담 1위 상금(+10만)이 실제로 들어가는지. **bless_prize_1210.sql(12-10 1위 먀먀 10만 원 직접 지급) 실행 결과 확인.** wallet_rename.sql(닉네임 바꿀 때 돈 · 아이템 옮기기)은 사용자가 '나중에' → 아직 안 함. ☁️ 하늘 코스 여러 명 같이 탈 때 모습은 확인 못 함. 시급 2배는 '일하기 중'을 화면이 알려 주는 값이라 서버가 확인 못 함.
 - **SQL 붙여 넣기 주의**: `insert into wallet_ledger`가 들어간 SQL은 RLS 경고 → 'Run and enable RLS'를 누르면 `)`가 붙어 오류. 돈 넣는 SQL은 update + stocks 표시 키로. 휴대폰 편집기가 끝에 `)`를 더 붙이기도 함.
 - **배포 습관**: `python3 tools/stamp.py` → `node --input-type=module --check < 파일` → 작업 브랜치 push → `git push origin HEAD:main`. SQL은 사용자에게 붙여 넣기용 내용 또는 raw 링크로.
 
@@ -507,3 +507,8 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 - 미리보기 페이지: `tools/check/skyrace.html?shot=0..4`.
 - 자동 주행 테스트로 완주 확인(2분 16초, 낭떠러지 2번 넘음, 떨어짐 0, 오류 없음).
 - 12-10 덜컹거림 수정(사용자: '두두드드득 · 매끄럽지 못함'): ① `skyGround`가 가까운 점 하나 높이만 써서 0.5m마다 계단(최대 36cm) → 다음 점과 이어서 계산(최대 3.6cm). ② 내리막에서 길에 항상 붙음. ③ 보이지 않는 벽을 긁으면 길 방향으로 미끄러지게(속도 덜 깎임). ④ 다른 사람 높이: 하늘 레이스 중엔 `ay`(발 높이)를 보내고 받는 쪽이 x·z처럼 이어서 그림.
+
+## 🏆 덕담 1위 상금 10만 원 (12-11, 사용자: '1등은 상금 10만 원' · '어제 먀먀가 1등 → 먀먀에게도 10만 원')
+- `docs/blessing_prize_100k.sql`(실행 완료): `blessing_prize_claim`이 1위 작성자에게 +100,000. 이미 2만 원 받은 날은 그대로.
+- `docs/bless_prize_1210.sql`: 12-10 1위가 먀먀이고 아직 안 받았으면 직접 10만 원 + `__bprize`에 '2026-12-10' 표시(두 번 안 받음). 이미 받음 표시가 있으면 아무것도 안 함(그 경우 사이트에서 자동으로 받은 것 — SQL 실행 직후라 10만 원이었을 가능성이 큼).
+- 화면 글: index.html 덕담 창 설명 · news.js '2026-12-10u'.
