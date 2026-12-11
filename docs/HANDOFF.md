@@ -438,7 +438,7 @@ docs/HANDOFF.md 를 먼저 읽고 그대로 이어서 해줘.
 - 12-09 '요술봉 손에 들고 돌아다니게': avatar.js HAND_HELD(starwand) → 등에 안 메고 평소에도 오른손에 들고 별이 앞 위로(rotation -(π-0.75),0,-0.15), 앉으면 숨김, 결투 땐 앞으로. 다른 무기도 손에 들게 하려면 HAND_HELD에 id 추가.
 
 ## 🙏 오늘의 덕담 (12-09, 사용자 요청)
-- 서버 **docs/blessing.sql**: blessings(day, from, to, text · 하루 한 사람 한 개) · blessing_likes(누구나 읽기). `blessing_add`(자기 자신 X, +30,000) · `blessing_like`(오늘 것만, 내 것 X, 한 번) · `blessing_top(day)`(추천 1개 이상 1위, 같으면 먼저 쓴 것) · `blessing_prize_claim`(지난날 1위 작성자 +100,000(12-10부터, blessing_prize_100k.sql), stocks.__bprize). wallet_ledger insert 없음.
+- 서버 **docs/blessing.sql**: blessings(day, from, to, text · 하루 한 사람 한 개) · blessing_likes(누구나 읽기). `blessing_add`(자기 자신 X, +30,000) · `blessing_like`(오늘 것만, 내 것 X, 한 번) · `blessing_top(day)`(추천 1개 이상 1위, 같으면 먼저 쓴 것) · `blessing_prize_claim`(지난날 1위 작성자 +100,000(12-10부터, blessing_prize_100k.sql 실행 완료), stocks.__bprize). wallet_ledger insert 없음.
 - `src/blessing.js`: 들어오고 다른 창이 3초 이상 없을 때 오늘 안 썼으면 #blessModal(쓰기 탭). 위쪽 🙏 덕담 버튼(#btnBless, 안 썼으면 '+3만'). 받는 사람 고르기 = 접속자 + wallets 최근 80명 datalist. 👍 오늘의 덕담 탭(1위 🏆). 이벤트 {t:'bless'}로 받는 사람 알림 · 목록 새로고침.
 - 정문 대형 세로 현수막(12-09 '옥상에서 3층까지'): 5.6×8.4m, 옥상 난간 16.2m에서 아래로, z HZ+0.32, 캔버스 1200×1800 `drawBlessBanner`(어제 1위, 없으면 '오늘의 덕담을 남겨 주세요'). 날짜 바뀌면 다시 그림.
 - ⚠️ blessing.sql 실행 여부는 사용자에게 확인 못 함. 사이트에서 덕담 보내기가 되고 '+30,000원'이 들어오면 실행된 것. 안 되면(이 브라우저에만 저장) blessing.sql 다시 안내.
