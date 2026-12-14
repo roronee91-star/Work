@@ -1381,4 +1381,22 @@ export function createBuilding() {
   };
 }
 
+// 🎮 정문 앞 광장 게임 자리 (12-14 사용자: '각 게임들의 크기와 간격을 균일하게 · 폰트 크기 고려')
+// 서→동: 🎱 미로 · 🏁 레이스 · ☁️ 하늘 코스 · 🗺️ 땅따먹기. 모두 5×5m 칸, 1.5m 간격, 안내판은 칸 바로 남쪽(같은 크기 · 같은 글씨).
+export const GAME_SLOT = { w: 5, z0: 35, z1: 40, z: 37.5, xs: [-9.75, -3.25, 3.25, 9.75], kz: 40.9 };
+export function gameSign(x, title, lines, bg, colliders, postColor = 0x2a2d34, y = 0) {
+  const g = new THREE.Group(), kz = GAME_SLOT.kz, wood = new THREE.MeshStandardMaterial({ color: postColor, roughness: 0.5, metalness: 0.4 });
+  for (const e of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.0, 0.1), wood); p.position.set(x + e * 0.75, y + 1.0, kz); g.add(p); }
+  const tex = canvasTex(640, 360, (ctx, w, h) => {
+    bg(ctx, w, h);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 6;
+    ctx.font = `900 68px ${FONT}`; ctx.fillText(title, w / 2, 120);
+    ctx.font = `800 40px ${FONT}`; lines.slice(0, 2).forEach((t, i) => ctx.fillText(t, w / 2, 214 + i * 62));
+  });
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.96), new THREE.MeshBasicMaterial({ map: tex }));
+  board.position.set(x, y + 1.75, kz - 0.06); board.rotation.y = Math.PI; g.add(board); // 앞(부지 쪽) · 뒤 두 장, 기둥 바깥에
+  const back = board.clone(); back.rotation.y = 0; back.position.z = kz + 0.06; g.add(back);
+  colliders?.push({ x1: x - 0.85, z1: kz - 0.1, x2: x + 0.85, z2: kz + 0.1, tall: true });
+  return g;
+}
 export { Kit, M as MATERIALS, chair, plant, canvasTex, signTex, panel, ICO, BALL, BOX };

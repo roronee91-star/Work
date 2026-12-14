@@ -4,9 +4,10 @@
 // 땅 계산은 '방장'(참가자 중 id가 가장 작은 사람) 화면이 하고 0.15초마다 판 전체를 알림({t:'land',k:'st'}), 나머지는 받아서 그림.
 // 각자 누른 횟수(누적)는 0.15초마다 알림({k:'in'}) → 방장이 늘어난 만큼 땅을 넓힘 (1초에 15번 넘게는 안 쳐줌).
 import * as THREE from 'three';
+import { GAME_SLOT, gameSign } from './building.js';
 
-export const LAND = { x: 11.6, z: 38.2, N: 16, C: 0.22, time: 30 };
-const { N, C } = LAND, B = N * C, PAD = 1.0; // PAD: 판 가장자리에서 이만큼 안이면 '판 옆'
+export const LAND = { x: GAME_SLOT.xs[3], z: GAME_SLOT.z, N: 24, C: 3.6 / 24, time: 30 }; // 12-14 '영토 더 쪼개줘' 16→24칸 · 광장 게임 자리(5×5m) 맞춤
+const { N, C } = LAND, B = N * C, PAD = (GAME_SLOT.w - B) / 2; // PAD: 판 가장자리에서 이만큼 안(노란 줄 안)이면 '판 옆'
 const CORNERS = [[0, 0], [N - 1, 0], [N - 1, N - 1], [0, N - 1]]; // 북서 · 북동 · 남동 · 남서
 const COLORS = ['#ff5fa8', '#4f8cff', '#ffb300', '#3fbf6b'], CNAME = ['분홍', '파랑', '노랑', '초록'];
 const CORNER_K = new Set(CORNERS.map(([i, j]) => j * N + i));
@@ -30,18 +31,15 @@ function buildBoard(colliders) {
   const flags = CORNERS.map(([i, j], p) => { const sx = i ? 1 : -1, sz = j ? 1 : -1, x = sx * (B / 2 - 0.05), z = sz * (B / 2 - 0.05);
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.7), M(0xdddddd)); pole.position.set(x, 0.4, z); g.add(pole);
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.17), M(COLORS[p], { side: THREE.DoubleSide, emissive: COLORS[p], emissiveIntensity: 0.25 })); fl.position.set(x + 0.13, 0.66, z); g.add(fl); return fl; });
-  // 안내판 (북쪽)
-  { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const k = c.getContext('2d'); k.fillStyle = '#2b2350'; k.beginPath(); k.roundRect(0, 0, 512, 256, 36); k.fill(); k.fillStyle = '#ffd76a'; k.font = '800 64px system-ui,"Noto Sans KR",sans-serif'; k.textAlign = 'center'; k.fillText('🗺️ 땅따먹기', 256, 92); k.fillStyle = '#fff'; k.font = '700 34px system-ui,"Noto Sans KR",sans-serif'; k.fillText('2~4명이 판 옆에 모여서 E로 시작!', 256, 158); k.fillText(`30초 연타 · 1등 ${won(PRIZE1)}원`, 256, 206);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.8), new THREE.MeshBasicMaterial({ map: t })); s.position.set(0, 1.75, -B / 2 - PAD - 0.1);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.4), M(0x666a80)); post.position.set(0, 0.7, -B / 2 - PAD - 0.14); g.add(post, s); }
+  // 안내판 (광장 게임 공통: 칸 바로 남쪽)
+  const sign = gameSign(LAND.x, '🗺️ 땅따먹기', ['30초 연타 · 1등 10만 원', '노란 칸 안에서 E로 시작'], (ctx, w, h) => { ctx.fillStyle = '#2b2350'; ctx.fillRect(0, 0, w, h); const c = w / 4; COLORS.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(i * c, 0, c, 24); }); }, colliders);
   colliders.push({ x1: LAND.x - B / 2 - 0.12, z1: LAND.z - B / 2 - 0.12, x2: LAND.x + B / 2 + 0.12, z2: LAND.z + B / 2 + 0.12 });
-  colliders.push({ x1: LAND.x - 0.1, z1: LAND.z - B / 2 - PAD - 0.2, x2: LAND.x + 0.1, z2: LAND.z - B / 2 - PAD - 0.05 });
-  return { group: g, tiles, flags };
+  return { group: g, tiles, flags, sign };
 }
 
 export function createLand(api) {
   const { $, me, peers } = api;
-  const V = buildBoard(api.colliders); api.scene.add(V.group);
+  const V = buildBoard(api.colliders); api.scene.add(V.group, V.sign);
   const now = () => Date.now();
   const grid = new Int8Array(N * N).fill(-1), bump = new Float32Array(N * N);
   const st = { phase: 'idle', ids: [], slot: {}, gid: '', at: 0, e: 0, quit: new Set(), my: 0, sentN: -1, lastIn: 0,
@@ -115,7 +113,7 @@ export function createLand(api) {
         const o = grid[k]; if (o === p || (pass === 0 ? o >= 0 : o < 0)) continue;
         if (pass === 1 && CORNER_K.has(k)) continue; // 모서리 시작 칸은 못 뺏음 (다시 넓힐 곳이 늘 남게)
         if (!nb(k).some((m) => grid[m] === p)) continue;
-        const d = Math.hypot(k % N - ci, ((k / N) | 0) - cj) + rnd() * 2.2; if (d < bd) { bd = d; best = k; }
+        const d = Math.hypot(k % N - ci, ((k / N) | 0) - cj) + rnd() * 3.2; if (d < bd) { bd = d; best = k; }
       }
       steal = pass === 1;
     }
@@ -216,7 +214,7 @@ export function createLand(api) {
     const t = now(), c = counts(), tot = N * N, myP = st.slot[me.id];
     const head = st.phase === 'count' ? `🗺️ ${Math.max(1, Math.ceil((st.at - t) / 1000))}초 뒤 시작! 내 색: <b style="color:${COLORS[myP]}">${CNAME[myP]}</b>` : `🗺️ 땅따먹기 · ⏱ <b>${Math.max(0, Math.ceil(LAND.time - st.e / 1000))}초</b>`;
     const ps = active().map((id) => st.slot[id]).sort();
-    const bar = ps.map((p) => `<i style="width:${(c[p] / tot) * 100}%;background:${COLORS[p]}">${c[p] >= 12 ? Math.round((c[p] / tot) * 100) + '%' : ''}</i>`).join('');
+    const bar = ps.map((p) => `<i style="width:${(c[p] / tot) * 100}%;background:${COLORS[p]}">${c[p] / tot >= 0.08 ? Math.round((c[p] / tot) * 100) + '%' : ''}</i>`).join('');
     const who = active().slice().sort((a, b) => st.slot[a] - st.slot[b]).map((id) => `<span style="color:${COLORS[st.slot[id]]}" class="${id === me.id ? 'me' : ''}">● ${esc(nameOf(id))}${id === me.id ? '(나)' : ''} ${c[st.slot[id]]}칸</span>`).join('');
     const html = `<div class="t">${head}</div><div class="bar">${bar}</div><div class="who">${who}</div>`;
     if (html !== lastUi) { hud.innerHTML = html; lastUi = html; }

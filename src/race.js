@@ -3,15 +3,15 @@
 // 알림은 참가 · 나가기 · 결승 때만({t:'race'}). 달리는 위치는 평소 상태 메시지 그대로(+ 진행 거리 rp).
 // 자기 킥보드가 없으면 레이스 동안 기본 킥보드를 빌려 줌. 레이스 중엔 둘레 도로의 자동차를 통제(world.js).
 import * as THREE from 'three';
-import { canvasTex } from './building.js';
+import { canvasTex, GAME_SLOT, gameSign } from './building.js';
 import { buildSkyCourse, skyProject, skyAt, skyGround } from './skyrace.js';
 
 export const RACE = { A: 60, R: 14, half: 7.2, laps: 1, lobby: 15, count: 3, limit: 240,
   // 11-26 사용자: '물 위에 떠 있어 애매, 물 건너가서 모이게 + 네모 칸에 들어가면 참가' → 정문 개울 건너 앞 광장(부지 밖)에 참가 칸
   plaza: { x0: -8, x1: 8, z1: 42 },              // 1층에서 걸어 나갈 수 있는 정문 앞 광장 (부지 남쪽 끝 ~ z 42)
-  zone: { x0: -3, x1: 3, z0: 35, z1: 40 },       // 🏁 참가 칸: 들어가면 참가, 출발 전에 나가면 취소
-  kiosk: { x: 0, z: 40.9 },                      // 안내판 (칸 뒤)
-  skyZone: { x0: 3.9, x1: 7.6, z0: 35, z1: 40 } }; // ☁️ 하늘 코스 참가 칸 (12-10, 레이스 칸 오른쪽)
+  zone: { x0: GAME_SLOT.xs[1] - 2.5, x1: GAME_SLOT.xs[1] + 2.5, z0: GAME_SLOT.z0, z1: GAME_SLOT.z1 },    // 🏁 참가 칸: 들어가면 참가, 출발 전에 나가면 취소 (12-14 광장 게임 자리 맞춤)
+  kiosk: { x: GAME_SLOT.xs[1], z: GAME_SLOT.kz },                                                          // 안내판 (칸 뒤)
+  skyZone: { x0: GAME_SLOT.xs[2] - 2.5, x1: GAME_SLOT.xs[2] + 2.5, z0: GAME_SLOT.z0, z1: GAME_SLOT.z1 } }; // ☁️ 하늘 코스 참가 칸 (12-10, 레이스 칸 오른쪽)
 export const inRaceZone = (f, x, z) => f === 0 && x > RACE.zone.x0 && x < RACE.zone.x1 && z > RACE.zone.z0 && z < RACE.zone.z1;
 export const inSkyZone = (f, x, z) => f === 0 && x > RACE.skyZone.x0 && x < RACE.skyZone.x1 && z > RACE.skyZone.z0 && z < RACE.skyZone.z1;
 // ☁️ 하늘 코스는 처음 탈 때 한 번만 만듦 (평소엔 안 그려서 가벼움)
@@ -145,59 +145,39 @@ export function createRaceTrack(colliders) {
   // 🏁 참가 칸 (정문 앞 광장 바닥, 체크무늬 테두리 + 글씨)
   {
     const Z = RACE.zone, w = Z.x1 - Z.x0, d = Z.z1 - Z.z0;
-    const floorTex = canvasTex(600, 500, (ctx, W, H) => {
+    const floorTex = canvasTex(500, 500, (ctx, W, H) => {
       ctx.fillStyle = 'rgba(232,53,47,0.22)'; ctx.fillRect(0, 0, W, H);
       const c = 25; for (let i = 0; i < W / c; i++) for (const yy of [0, H - c]) { ctx.fillStyle = i % 2 ? '#111' : '#fff'; ctx.fillRect(i * c, yy, c, c); }
       for (let j = 1; j < H / c - 1; j++) for (const xx of [0, W - c]) { ctx.fillStyle = j % 2 ? '#111' : '#fff'; ctx.fillRect(xx, j * c, c, c); }
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = '900 64px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('🏁 RACE', W / 2, H / 2 - 40);
-      ctx.font = '800 40px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('이 칸에 들어오면 참가!', W / 2, H / 2 + 40);
+      ctx.font = '900 72px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('🏁 레이스', W / 2, H / 2 - 40);
+      ctx.font = '800 40px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('들어오면 참가!', W / 2, H / 2 + 50);
     });
     const pad = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: floorTex, transparent: true, depthWrite: false }));
-    pad.rotation.x = -Math.PI / 2; pad.rotation.z = Math.PI; pad.position.set((Z.x0 + Z.x1) / 2, GY + 0.015, (Z.z0 + Z.z1) / 2); group.add(pad);
+    pad.rotation.x = -Math.PI / 2; pad.rotation.z = Math.PI; pad.position.set((Z.x0 + Z.x1) / 2, 0.015, (Z.z0 + Z.z1) / 2) /* 광장 바닥(0) 위 — 12-14: 멀리서 안 보이던 것 고침 */; group.add(pad);
     for (const [x, z] of [[Z.x0, Z.z0], [Z.x1, Z.z0], [Z.x0, Z.z1], [Z.x1, Z.z1]]) { // 모서리 고깔
-      const c = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 12), new THREE.MeshStandardMaterial({ color: 0xff6a1a, roughness: 0.6 })); c.position.set(x, GY + 0.3, z); group.add(c);
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 12), new THREE.MeshStandardMaterial({ color: 0xff6a1a, roughness: 0.6 })); c.position.set(x, 0.3, z); group.add(c);
     }
   }
   // ☁️ 하늘 코스 참가 칸 + 안내판
   {
     const Z = RACE.skyZone, w = Z.x1 - Z.x0, d = Z.z1 - Z.z0;
-    const t = canvasTex(400, 540, (ctx, W, H) => {
+    const t = canvasTex(500, 500, (ctx, W, H) => {
       const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(80,140,255,0.5)'); g.addColorStop(1, 'rgba(255,170,220,0.5)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 16; ctx.setLineDash([30, 18]); ctx.strokeRect(8, 8, W - 16, H - 16);
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = '900 56px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('☁️ 하늘', W / 2, H / 2 - 70); ctx.fillText('코스', W / 2, H / 2);
-      ctx.font = '800 32px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('들어오면 참가!', W / 2, H / 2 + 80);
+      ctx.font = '900 72px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('☁️ 하늘 코스', W / 2, H / 2 - 40);
+      ctx.font = '800 40px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('들어오면 참가!', W / 2, H / 2 + 50);
     });
     const pad = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
-    pad.rotation.x = -Math.PI / 2; pad.rotation.z = Math.PI; pad.position.set((Z.x0 + Z.x1) / 2, GY + 0.015, (Z.z0 + Z.z1) / 2); group.add(pad);
-    const wood = new THREE.MeshStandardMaterial({ color: 0xf4f1ff, roughness: 0.4, metalness: 0.3 }), kx = (Z.x0 + Z.x1) / 2, kz = RACE.kiosk.z;
-    for (const e of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.0, 0.1), wood); p.position.set(kx + e * 0.7, GY + 1.0, kz); group.add(p); }
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.9), new THREE.MeshBasicMaterial({ map: canvasTex(512, 288, (ctx, w, h) => {
-      const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3f7bff'); g.addColorStop(1, '#ff8fc8'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = '900 54px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('☁️ 하늘 코스', w / 2, 80);
-      ctx.font = '700 28px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('나선 탑 · 하늘 다리 · 큰 점프', w / 2, 150);
-      ctx.fillText('떨어지면 체크포인트에서 다시!', w / 2, 200); ctx.fillText('앞의 칸에 들어오면 참가', w / 2, 250);
-    }) }));
-    board.position.set(kx, GY + 1.75, kz); board.rotation.y = Math.PI; group.add(board);
-    const back = board.clone(); back.rotation.y = 0; back.position.z += 0.01; group.add(back);
-    colliders.push({ x1: kx - 0.8, z1: kz - 0.1, x2: kx + 0.8, z2: kz + 0.1, tall: true });
+    pad.rotation.x = -Math.PI / 2; pad.rotation.z = Math.PI; pad.position.set((Z.x0 + Z.x1) / 2, 0.015, (Z.z0 + Z.z1) / 2) /* 광장 바닥(0) 위 — 12-14: 멀리서 안 보이던 것 고침 */; group.add(pad);
+    group.add(gameSign((Z.x0 + Z.x1) / 2, '☁️ 하늘 코스', ['나선 탑 · 하늘 다리 · 점프', '앞의 칸에 들어오면 참가!'], (ctx, w, h) => { const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3f7bff'); g.addColorStop(1, '#ff8fc8'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }, colliders, 0xf4f1ff));
   }
   // 안내판 (참가 칸 뒤, 부지 쪽을 봄)
-  const K = RACE.kiosk, wood = new THREE.MeshStandardMaterial({ color: 0x2a2d34, roughness: 0.5, metalness: 0.5 });
-  for (const e of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.0, 0.1), wood); p.position.set(K.x + e * 0.7, GY + 1.0, K.z); group.add(p); }
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.9), new THREE.MeshBasicMaterial({ map: canvasTex(512, 288, (ctx, w, h) => {
-    const c = 16; for (let i = 0; i < w / c; i++) { ctx.fillStyle = i % 2 ? '#111' : '#fff'; ctx.fillRect(i * c, 0, c, c); ctx.fillStyle = i % 2 ? '#fff' : '#111'; ctx.fillRect(i * c, c, c, c); }
-    ctx.fillStyle = '#e8352f'; ctx.fillRect(0, 32, w, h - 32);
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = '900 58px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('🏁 킥보드 레이스', w / 2, 110);
-    ctx.font = '700 30px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.fillText('회사 밖 도로 1바퀴 · 1등 5만 원', w / 2, 180);
-    ctx.fillText('앞의 네모 칸에 들어오면 참가!', w / 2, 232);
-  }) }));
-  board.position.set(K.x, GY + 1.75, K.z); board.rotation.y = Math.PI; group.add(board);
-  const back = board.clone(); back.rotation.y = 0; back.position.z += 0.01; group.add(back);
-  colliders.push({ x1: K.x - 0.8, z1: K.z - 0.1, x2: K.x + 0.8, z2: K.z + 0.1, tall: true });
+  group.add(gameSign(RACE.kiosk.x, '🏁 킥보드 레이스', ['도로 1바퀴 · 1등 5만 원', '앞의 칸에 들어오면 참가!'], (ctx, w, h) => {
+    const c = 20; for (let i = 0; i < w / c; i++) { ctx.fillStyle = i % 2 ? '#111' : '#fff'; ctx.fillRect(i * c, 0, c, c); ctx.fillStyle = i % 2 ? '#fff' : '#111'; ctx.fillRect(i * c, c, c, c); }
+    ctx.fillStyle = '#e8352f'; ctx.fillRect(0, 40, w, h - 40);
+  }, colliders));
   // 🚧 장애물 모양
   {
     const red = new THREE.MeshStandardMaterial({ color: 0xd8342c, roughness: 0.45, metalness: 0.3 }), wht = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.5 });

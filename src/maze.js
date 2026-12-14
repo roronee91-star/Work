@@ -4,14 +4,15 @@
 // 공 움직임은 '방장'(참가자 중 id가 가장 작은 사람) 화면이 계산해서 0.1초마다 알림({t:'maze',k:'st'}), 나머지는 이어서 그림.
 // 각자 누르는 방향은 바뀔 때 + 누르는 동안 0.7초마다 알림({k:'in'}) → 방장이 합쳐서 기울임.
 import * as THREE from 'three';
+import { GAME_SLOT, gameSign } from './building.js';
 
-export const MAZE = { x: -11.5, z: 38.2, N: 9, CELL: 0.3, H: 0.5, ring: 2.3, limit: 240 };
+export const MAZE = { x: GAME_SLOT.xs[0], z: GAME_SLOT.z, N: 9, CELL: 0.3, H: 0.5, ring: GAME_SLOT.w / 2, limit: 240 }; // ring: 테이블 둘레 네모 칸 반 너비 (12-14 광장 게임 자리 맞춤 5×5m)
 const { N, CELL } = MAZE, B = N * CELL, BR = 0.08, WH = 0.1, T = 0.04;
 const U = 1, D = 2, L = 4, R = 8, ORDER = [U, D, L, R];
 const ARW = { [U]: '⬆️', [D]: '⬇️', [L]: '⬅️', [R]: '➡️' }, DNAME = { [U]: '위', [D]: '아래', [L]: '왼쪽', [R]: '오른쪽' };
 const TMAX = 0.11, TRATE = 0.9, GACC = 6.5, DAMP = 0.8, VMAX = 1.4;
 const PAY = 20000, PAY_STARS = 10000;
-export const inMazeRing = (f, x, z) => f === 0 && Math.hypot(x - MAZE.x, z - MAZE.z) < MAZE.ring;
+export const inMazeRing = (f, x, z) => f === 0 && Math.abs(x - MAZE.x) < MAZE.ring && Math.abs(z - MAZE.z) < MAZE.ring;
 
 // ---- 미로 (늘 같은 모양) ----
 const LAYOUT = (() => {
@@ -55,10 +56,11 @@ export function rolesFor(ids) {
 const fmt = (ms) => { const s = Math.max(0, ms) / 1000; return `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`; };
 
 function buildTable(colliders) {
+  let api_sign = null;
   const g = new THREE.Group(); g.position.set(MAZE.x, 0, MAZE.z);
   const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(MAZE.ring - 0.12, MAZE.ring, 48), M(0xffcf3a, { emissive: 0x553300 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; g.add(ring);
-  const mat = new THREE.Mesh(new THREE.CircleGeometry(MAZE.ring - 0.12, 48), M(0x3b3f66)); mat.rotation.x = -Math.PI / 2; mat.position.y = 0.015; mat.receiveShadow = true; g.add(mat);
+  const re = MAZE.ring, mat = new THREE.Mesh(new THREE.PlaneGeometry(re * 2, re * 2), M(0x3b3f66)); mat.rotation.x = -Math.PI / 2; mat.position.y = 0.015; mat.receiveShadow = true; g.add(mat);
+  for (const [x, z, w, d] of [[0, -re, 2 * re + 0.12, 0.12], [0, re, 2 * re + 0.12, 0.12], [-re, 0, 0.12, 2 * re], [re, 0, 0.12, 2 * re]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.01, d), M(0xffcf3a, { emissive: 0x553300 })); b.position.set(x, 0.02, z); g.add(b); } // 노란 테두리 (여기 안에 서면 참가)
   const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, MAZE.H - 0.1, 20), M(0x5b4a8a, { metalness: 0.3 })); leg.position.y = (MAZE.H - 0.1) / 2; leg.castShadow = true; g.add(leg);
   const board = new THREE.Group(); board.position.y = MAZE.H; g.add(board);
   const base = new THREE.Mesh(new THREE.BoxGeometry(B + 0.3, 0.12, B + 0.3), M(0xc98d4f, { roughness: 0.5 })); base.position.y = -0.06; base.castShadow = true; base.receiveShadow = true; board.add(base);
@@ -81,18 +83,15 @@ function buildTable(colliders) {
   // 공 (반사가 잘 보이게 간단한 하늘 그림)
   const env = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const k = c.getContext('2d'), gr = k.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, '#b9c6ff'); gr.addColorStop(0.55, '#5b4a8a'); gr.addColorStop(1, '#2a2f45'); k.fillStyle = gr; k.fillRect(0, 0, 128, 64); const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const ball = new THREE.Mesh(new THREE.SphereGeometry(BR, 24, 16), new THREE.MeshStandardMaterial({ color: 0xf2f5fb, metalness: 0.9, roughness: 0.15, envMap: env, envMapIntensity: 1.6 })); ball.castShadow = true; ball.position.set(START.x, BR, START.z); board.add(ball);
-  // 안내판
-  { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const k = c.getContext('2d'); k.fillStyle = '#2b2350'; k.beginPath(); k.roundRect(0, 0, 512, 256, 36); k.fill(); k.fillStyle = '#ffd76a'; k.font = '800 64px system-ui,"Noto Sans KR",sans-serif'; k.textAlign = 'center'; k.fillText('🎱 다 같이 미로', 256, 92); k.fillStyle = '#fff'; k.font = '700 34px system-ui,"Noto Sans KR",sans-serif'; k.fillText('2~4명이 테이블 옆에 모여서', 256, 158); k.fillText('E(누르기)로 시작! 각자 한 방향씩', 256, 206);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.8), new THREE.MeshBasicMaterial({ map: t })); s.position.set(0, 1.75, -MAZE.ring - 0.1);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.4), M(0x666a80)); post.position.set(0, 0.7, -MAZE.ring - 0.14); g.add(post, s); }
+  // 안내판 (광장 게임 공통: 칸 바로 남쪽)
+  api_sign = gameSign(MAZE.x, '🎱 다 같이 미로', ['2~4명 · 한 방향씩 맡아 탈출', '노란 칸 안에서 E로 시작'], (ctx, w, h) => { ctx.fillStyle = '#2b2350'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#8a4fd8'; ctx.fillRect(0, 0, w, 24); }, colliders);
   colliders.push({ x1: MAZE.x - B / 2 - 0.2, z1: MAZE.z - B / 2 - 0.2, x2: MAZE.x + B / 2 + 0.2, z2: MAZE.z + B / 2 + 0.2 });
-  colliders.push({ x1: MAZE.x - 0.1, z1: MAZE.z - MAZE.ring - 0.2, x2: MAZE.x + 0.1, z2: MAZE.z - MAZE.ring - 0.05 });
-  return { group: g, board, ball, stars };
+  return { group: g, board, ball, stars, sign: api_sign };
 }
 
 export function createMaze(api) {
   const { $, me, peers } = api;
-  const V = buildTable(api.colliders); api.scene.add(V.group);
+  const V = buildTable(api.colliders); api.scene.add(V.group, V.sign);
   const now = () => Date.now();
   const st = { phase: 'idle', ids: [], roles: {}, host: null, at: 0, gid: '', quit: new Set(),
     b: { x: START.x, z: START.z, vx: 0, vz: 0 }, ta: 0, tb: 0, a: 0, bt: 0, stars: 0, holes: 0, e: 0, u: 0,
@@ -101,7 +100,7 @@ export function createMaze(api) {
   const active = () => st.ids.filter((id) => !st.quit.has(id) && (id === me.id || peers.has(id)));
   const iAmHost = () => { const a = active(); return a.length && a.slice().sort()[0] === me.id; };
   const myRole = () => st.roles[me.id] || 0;
-  const atTable = () => { const out = []; const p = api.player(); if (inMazeRing(p.floor, p.x, p.z)) out.push(me.id); for (const [id, q] of peers) if ((q.floor || 0) === 0 && isFinite(q.tx) && Math.hypot(q.tx - MAZE.x, q.tz - MAZE.z) < MAZE.ring + 0.3) out.push(id); return out; };
+  const atTable = () => { const out = []; const p = api.player(); if (inMazeRing(p.floor, p.x, p.z)) out.push(me.id); for (const [id, q] of peers) if ((q.floor || 0) === 0 && isFinite(q.tx) && Math.abs(q.tx - MAZE.x) < MAZE.ring + 0.3 && Math.abs(q.tz - MAZE.z) < MAZE.ring + 0.3) out.push(id); return out; };
   const nameOf = (id) => (id === me.id ? me.name : peers.get(id)?.name || '누군가');
   const busyOther = () => st.other && now() - st.other < 5000;
 
