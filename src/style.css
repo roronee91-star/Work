@@ -674,3 +674,29 @@ dl.wal small { color: var(--muted); font-size: 11px; margin-left: 4px; }
 #mazeRes button { margin-top: 10px; padding: 10px 26px; border: 0; border-radius: 12px; background: #ffcf3a; color: #222; font-weight: 800; font-size: 15px; }
 #mazeQuit { position: absolute; top: 64px; right: 14px; z-index: 7; padding: 8px 14px; border: 0; border-radius: 12px; background: rgba(15,20,36,.86); color: #fff; font-weight: 700; }
 @media (max-width: 640px) { #mazeHud { top: 58px; font-size: 13px; } #mazePad button { width: 92px; height: 74px; font-size: 38px; } #mazeQuit { top: 112px; } }
+/* 🗺️ 땅따먹기 (12-14) */
+#landHud { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); width: min(460px, 92vw); padding: 9px 14px; border-radius: 16px; background: rgba(15,20,36,.88); color: #fff; font-weight: 800; pointer-events: none; z-index: 6; font-variant-numeric: tabular-nums; box-sizing: border-box; }
+#landHud .t { text-align: center; font-size: 17px; margin-bottom: 7px; }
+#landHud .t b { color: #ffd76a; }
+#landHud .bar { display: flex; height: 20px; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,.15); }
+#landHud .bar i { display: block; height: 100%; font: 800 11px system-ui,sans-serif; font-style: normal; text-align: center; line-height: 20px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); transition: width .15s; }
+#landHud .who { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin-top: 6px; font-size: 13px; }
+#landHud .who span { white-space: nowrap; }
+#landHud .who span.me { text-decoration: underline; }
+#landPad { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; text-align: center; z-index: 7; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+#landPad p { margin: 0 auto 10px; display: table; padding: 6px 14px; border-radius: 12px; background: rgba(15,20,36,.88); color: #fff; font-weight: 800; font-size: 15px; border: 2px solid transparent; font-variant-numeric: tabular-nums; }
+#landPad button { width: 180px; height: 100px; border-radius: 26px; border: 0; font: 900 32px system-ui,"Noto Sans KR",sans-serif; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.35); box-shadow: 0 8px 0 rgba(0,0,0,.35), 0 12px 24px rgba(0,0,0,.45); touch-action: manipulation; }
+#landPad button.hit { animation: landHit .12s; }
+@keyframes landHit { 50% { transform: translateY(6px) scale(.96); box-shadow: 0 2px 0 rgba(0,0,0,.35), 0 4px 10px rgba(0,0,0,.4); } }
+#landPad small { display: table; margin: 12px auto 0; padding: 4px 12px; border-radius: 10px; background: rgba(15,20,36,.8); color: #fff; font-size: 12px; }
+#landPop { position: absolute; top: 34%; left: 50%; transform: translateX(-50%); padding: 10px 20px; border-radius: 14px; background: rgba(15,20,36,.88); color: #fff; font-size: 22px; font-weight: 900; pointer-events: none; z-index: 8; white-space: nowrap; }
+#landRes { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); min-width: 300px; max-width: 92vw; padding: 22px 28px; border-radius: 20px; background: rgba(20,26,44,.96); color: #fff; text-align: center; z-index: 20; box-shadow: 0 10px 40px rgba(0,0,0,.6); box-sizing: border-box; }
+#landRes h2 { margin: 0 0 8px; font-size: 28px; color: #ffd76a; }
+#landRes ol { text-align: left; margin: 8px 0; padding-left: 22px; font-size: 16px; line-height: 1.8; }
+#landRes li.me { color: #ffd76a; font-weight: 800; }
+#landRes em { display: block; font-style: normal; font-size: 22px; font-weight: 900; color: #7dffa8; margin: 10px 0 4px; }
+#landRes p { margin: 4px 0; font-size: 13px; opacity: .75; }
+#landRes button { margin-top: 10px; padding: 10px 26px; border: 0; border-radius: 12px; background: #ffcf3a; color: #222; font-weight: 800; font-size: 15px; }
+#landQuit { position: absolute; top: 64px; right: 14px; z-index: 7; padding: 8px 14px; border: 0; border-radius: 12px; background: rgba(15,20,36,.86); color: #fff; font-weight: 700; }
+@media (max-width: 640px) { #landHud { top: 58px; } #landPad button { width: 160px; height: 92px; } #landQuit { top: 150px; } }
+@media (min-width: 900px) { #landPad { left: auto; right: 28px; transform: none; } }
