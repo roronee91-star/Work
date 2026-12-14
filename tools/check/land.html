@@ -1,0 +1,83 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.js", "three/addons/": "../../vendor/three/addons/" } }</script>
+<style>
+body{margin:0;background:#000;overflow:hidden;font-family:system-ui,"Noto Sans KR",sans-serif}
+#cap{position:fixed;left:18px;bottom:14px;color:#fff;font:800 22px system-ui,"Noto Sans KR",sans-serif;text-shadow:0 2px 8px #000a;max-width:60%}
+.hud{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:#0f1424e6;color:#fff;border-radius:16px;padding:10px 16px;font-weight:800;box-shadow:0 6px 20px #0006;min-width:300px}
+.hud .t{text-align:center;font-size:20px;margin-bottom:8px}.hud .t b{color:#ffd76a}
+.bar{display:flex;height:22px;border-radius:11px;overflow:hidden;background:#fff2}
+.bar i{display:block;height:100%;font:800 12px system-ui;color:#fff;font-style:normal;text-align:center;line-height:22px;text-shadow:0 1px 2px #0008}
+.who{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:13px}
+.who span{white-space:nowrap}
+.ctrl{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);text-align:center;color:#fff}
+.ctrl p{margin:0 auto 10px;font-weight:800;background:#0f1424d8;padding:6px 14px;border-radius:12px;display:table}
+.ctrl button{width:170px;height:100px;border-radius:26px;border:0;font:900 30px system-ui,"Noto Sans KR";background:linear-gradient(#ff7aa8,#e8457f);color:#fff;box-shadow:0 8px 0 #9c2350,0 12px 24px #0007}
+.ctrl small{display:table;margin:12px auto 0;font-size:13px;background:#0f1424d8;padding:5px 12px;border-radius:10px}
+.pop{position:fixed;font:900 26px system-ui;color:#fff;text-shadow:0 2px 6px #000}
+.res{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#141a2cf2;color:#fff;border-radius:20px;padding:24px 32px;text-align:center;min-width:360px;box-shadow:0 10px 40px #000a}
+.res h2{margin:0 0 10px;font-size:32px;color:#ffd76a}
+.res ol{text-align:left;margin:8px 0;padding-left:22px;font-size:17px;line-height:1.8}
+.res li.me{color:#ffd76a;font-weight:800}
+.res em{display:block;font-style:normal;font-size:20px;font-weight:900;color:#7dffa8;margin:10px 0 2px}
+</style></head><body><div id="cap"></div><div id="ui"></div>
+<script type="module">
+// 12-14 🗺️ 땅따먹기 미리보기: ?shot=0~3
+import * as THREE from 'three';
+import { Avatar } from '../../src/avatar.js';
+const q = new URLSearchParams(location.search), SHOT = +(q.get('shot') || 0);
+const W = innerWidth, H = innerHeight;
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(W, H); r.setPixelRatio(devicePixelRatio); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a2f45);
+scene.add(new THREE.HemisphereLight(0xeaf0ff, 0x554433, 1.2));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.2); sun.position.set(4, 12, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, far: 40 }); scene.add(sun);
+const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o });
+{ const f = new THREE.Mesh(new THREE.CircleGeometry(14, 48), M(0x3b3f66)); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; scene.add(f); }
+
+// 판: 16×16 칸, 칸 0.22m
+const N = 16, C = 0.22, B = N * C, cx = (i) => -B / 2 + (i + 0.5) * C;
+{ const base = new THREE.Mesh(new THREE.BoxGeometry(B + 0.24, 0.06, B + 0.24), M(0x2b2350)); base.position.y = 0.03; base.receiveShadow = true; scene.add(base); }
+const team = [
+  { n: '혜연', c: '#ff5fa8', g: 'f', l: '81020', k: [0, 0] },
+  { n: '먀먀', c: '#4f8cff', g: 'f', l: 'b4130', k: [N - 1, 0] },
+  { n: '담이', c: '#ffb300', g: 'm', l: 'a2000', k: [N - 1, N - 1] },
+  { n: '민준', c: '#3fbf6b', g: 'm', l: '93210', k: [0, N - 1] },
+];
+const own = new Int8Array(N * N).fill(-1);
+const tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(C * 0.9, 1, C * 0.9), M(0xffffff, { roughness: 0.45 }), N * N); tiles.receiveShadow = true; tiles.castShadow = true; scene.add(tiles);
+const neutral = new THREE.Color(0xe9dfc8), tmp = new THREE.Object3D(), col = new THREE.Color();
+const paint = (fresh = []) => { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, o = own[k], h = o < 0 ? 0.03 : fresh.includes(k) ? 0.16 : 0.08;
+  tmp.position.set(cx(i), 0.06 + h / 2, cx(j)); tmp.scale.set(1, h, 1); tmp.updateMatrix(); tiles.setMatrixAt(k, tmp.matrix); tiles.setColorAt(k, o < 0 ? neutral : col.set(team[o].c)); }
+  tiles.instanceMatrix.needsUpdate = true; tiles.instanceColor.needsUpdate = true; };
+// 땅 넓히기: 한 번 누를 때 내 땅 옆 빈 칸 하나 (모서리에서 가까운 칸부터)
+let seed = 3; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const nb = (k) => { const i = k % N, j = (k / N) | 0, o = []; if (i > 0) o.push(k - 1); if (i < N - 1) o.push(k + 1); if (j > 0) o.push(k - N); if (j < N - 1) o.push(k + N); return o; };
+const grow = (p, steal = false) => { const [ci, cj] = team[p].k; let best = -1, bd = 1e9;
+  for (let k = 0; k < N * N; k++) { if (own[k] === p || (!steal && own[k] >= 0) || (steal && own[k] < 0)) continue; if (!nb(k).some((m) => own[m] === p)) continue;
+    const d = Math.hypot(k % N - ci, ((k / N) | 0) - cj) + rnd() * 2.2; if (d < bd) { bd = d; best = k; } }
+  if (best >= 0) own[best] = p; return best; };
+team.forEach((t, p) => (own[t.k[1] * N + t.k[0]] = p));
+const run = (presses) => { const left = presses.slice(); let any = true; while (any) { any = false; left.forEach((n, p) => { if (n > 0) { left[p]--; any = true; grow(p); } }); } };
+
+// 사람 + 모서리 깃발
+const avs = team.map((t, p) => { const a = new Avatar(t.n, t.c, t.g, t.l); const sx = t.k[0] ? 1 : -1, sz = t.k[1] ? 1 : -1, d = B / 2 + 0.38;
+  a.root.position.set(sx * d, 0, sz * d); a.root.rotation.y = Math.atan2(-sx, -sz); a.animate(0.016, 0, 1); a.root.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(a.root);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.7), M(0xdddddd)); pole.position.set(sx * (B / 2 - 0.05), 0.4, sz * (B / 2 - 0.05)); scene.add(pole);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.17), M(t.c, { side: THREE.DoubleSide, emissive: t.c, emissiveIntensity: 0.25 })); fl.position.set(sx * (B / 2 - 0.05) + 0.13, 0.66, sz * (B / 2 - 0.05)); scene.add(fl); return a; });
+
+const cam = new THREE.PerspectiveCamera(45, W / H, 0.05, 100);
+const ui = document.getElementById('ui');
+const count = () => team.map((_, p) => own.reduce((s, o) => s + (o === p), 0));
+const hud = (t) => { const c = count(), tot = N * N; return `<div class="hud"><div class="t">🗺️ 땅따먹기 · ⏱ <b>${t}</b></div><div class="bar">${c.map((n, p) => `<i style="width:${(n / tot) * 100}%;background:${team[p].c}">${Math.round((n / tot) * 100)}%</i>`).join('')}</div><div class="who">${team.map((t, p) => `<span style="color:${t.c}">● ${t.n} ${c[p]}칸</span>`).join('')}</div></div>`; };
+const ctrl = (n) => `<div class="ctrl"><p>🩷 혜연 (나) · 지금까지 ${n}번 누름</p><button>연타!</button><small>많이 누를수록 내 땅이 넓어져요 · 컴퓨터는 스페이스</small></div>`;
+const shots = [
+  ['🗺️ 땅따먹기 — 네 모서리에서 출발해서 버튼을 많이 누를수록 땅이 넓어져요', () => { run([26, 18, 22, 14]); paint(); cam.position.set(3.6, 3.9, 4.8); cam.lookAt(0, 0, 0.2); }],
+  ['', () => { run([58, 44, 50, 33]); const f = []; for (let i = 0; i < 4; i++) f.push(grow(0)); paint(f); cam.position.set(0, 6.4, 3.6); cam.lookAt(0, 0, 0.45); ui.innerHTML = hud('0:12') + ctrl(62); }],
+  ['⚔️ 빈 땅이 다 차면 옆 사람 땅을 뺏어요 (테두리부터 한 칸씩)', () => { run([80, 62, 70, 50]); const f = []; for (let i = 0; i < 6; i++) f.push(grow(0, true)); paint(f); cam.position.set(-3.3, 3.6, -3.0); cam.lookAt(0.3, 0, 0.4); ui.innerHTML = hud('0:04'); }],
+  ['🎉 30초 끝! 땅이 가장 넓은 사람이 1등', () => { run([80, 62, 70, 50]); for (let i = 0; i < 9; i++) grow(0, true); paint(); cam.position.set(3.6, 3.9, 4.8); cam.lookAt(0, 0, 0.2);
+    const c = count(), rank = team.map((t, p) => [t, c[p], p]).sort((a, b) => b[1] - a[1]);
+    ui.innerHTML = `<div class="res"><h2>🏆 ${rank[0][0].n} 승리!</h2><ol>${rank.map(([t, n, p]) => `<li class="${p === 0 ? 'me' : ''}"><span style="color:${t.c}">●</span> ${t.n} — ${n}칸 (${Math.round((n / (N * N)) * 100)}%)</li>`).join('')}</ol><em>1등 +30,000원 · 2등 +10,000원</em></div>`; }],
+];
+const [cap, set] = shots[SHOT] || shots[0]; set(); document.getElementById('cap').textContent = cap;
+r.render(scene, cam); setTimeout(() => { r.render(scene, cam); window.done = true; }, 400);
+</script></body></html>
