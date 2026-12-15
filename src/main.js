@@ -390,7 +390,7 @@ const blessing = createBlessing({ $, supa, money, me, scene, send: (e) => net?.s
   onlineNames: () => [...peers.values()].map((p) => p.name), canShow: () => mode === 'office' && !busy() /* 🏁 레이스 · 결투 · 샌드백 중엔 안 띄움 (12-10) */ && [...document.querySelectorAll('.modal')].every((m) => m.hidden) && $('intro').hidden });
 $('btnBless').onclick = () => blessing.open();
 // 🥊 샌드백 '오늘의 순위' (2층 엘리베이터 정면 전광판 · 새 1등 알림)
-const punchRank = createPunchRank({ supa, money, me, board: bld.punchBoard, send: (e) => net?.sendEvent(e), onFloor2: () => mode === 'office' && player.floor === 1, sys: (t) => sysMessage(t) });
+const punchRank = createPunchRank({ supa, money, me, board: bld.punchBoard, send: (e) => net?.sendEvent(e), onFloor2: () => mode === 'office' && (player.floor === 1 || player.floor === 3) /* 2층 · 4층(오락존)에 전광판 */, sys: (t) => sysMessage(t) });
 const snowmen = createSnowmen({ $, scene, me, supa, colliders: bld.floors[0].colliders, player: () => player, forward: () => [Math.sin(player.ry), Math.cos(player.ry)],
   send: (e) => net?.sendEvent(e), sys: (t) => sysMessage(t), beep: () => playBeep(990, 0.18), thump: () => playThump(), openModal: (id) => openModal(id), closeModals: () => closeModals(),
   walletKey: (n) => money.keyFor(n), near: () => SNOWMAN_ON && (mode !== 'office' || player.floor === 0), changed: () => GRIDS.delete(0) });

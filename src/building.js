@@ -1186,7 +1186,11 @@ export function createBuilding() {
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `800 78px ${FONT}`;
       ctx.fillStyle = '#ff6b9a'; ctx.fillText('🥊 PUNCH ZONE', w / 2, h / 2 + 4);
     });
-    panel(group, arcadeSign, 2.4, 0.5, FX - 0.07, 3.1, -2.15, -Math.PI / 2);
+    panel(group, arcadeSign, 2.4, 0.5, FX - 0.07, 3.1, -4.3, -Math.PI / 2);
+    // 🥊 오늘의 순위 전광판 (12-15 사용자: '왜 4층에서는 샌드백 순위가 안 보여?') — 2층 전광판과 같은 그림(텍스처)을 부스 위에도
+    if (punchTex) { const bw = 2.5, bh = bw * 580 / 1280, by = 3.0, bz = 0.15;
+      k.box(0.06, bh + 0.1, bw + 0.1, FX - 0.02, by - bh / 2 - 0.05, bz, M.black);
+      panel(group, punchTex, bw, bh, FX - 0.07, by, bz, -Math.PI / 2); }
   }
 
   // ---------- 옥상 테라스 ----------
