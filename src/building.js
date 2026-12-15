@@ -1154,7 +1154,7 @@ export function createBuilding() {
       ctx.font = `400 26px ${FONT}`; ctx.fillStyle = '#c8c0dd'; ctx.fillText('오늘도 수고했어요 :)', w / 2, h / 2 + 50);
     });
     panel(group, tv, 2.3, 1.3, CE + 0.07, 1.8, CZ, Math.PI / 2);
-    for (const [x, z, s] of [[-9.3, 5.8, 1.1], [-6.6, -1.2, 0.8], [7.2, 2.9, 0.8]]) plant(k, col, x, 0, z, s);
+    for (const [x, z, s] of [[-9.3, 5.8, 1.1], [-6.6, -1.2, 0.8]] /* 12-15 4층 동쪽 화분은 순위 보드를 가려서 치움 */) plant(k, col, x, 0, z, s);
     // 💆 안마의자 3대 (서쪽 창가, 라운지 쪽을 바라봄) + 작은 간판
     carpetBlob(k, -8.9, 2.9, 2.2, 4.6, 0, 0.15, M.carpetWarm);
     for (const z of [1.5, 2.9, 4.3]) massageChair(k, col, -9.0, z, Math.PI / 2);
@@ -1186,11 +1186,21 @@ export function createBuilding() {
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `800 78px ${FONT}`;
       ctx.fillStyle = '#ff6b9a'; ctx.fillText('🥊 PUNCH ZONE', w / 2, h / 2 + 4);
     });
-    panel(group, arcadeSign, 2.4, 0.5, FX - 0.07, 3.1, -4.3, -Math.PI / 2);
-    // 🥊 오늘의 순위 전광판 (12-15 사용자: '왜 4층에서는 샌드백 순위가 안 보여?') — 2층 전광판과 같은 그림(텍스처)을 부스 위에도
-    if (punchTex) { const bw = 2.5, bh = bw * 580 / 1280, by = 3.0, bz = 0.15;
-      k.box(0.06, bh + 0.1, bw + 0.1, FX - 0.02, by - bh / 2 - 0.05, bz, M.black);
-      panel(group, punchTex, bw, bh, FX - 0.07, by, bz, -Math.PI / 2); }
+    panel(group, arcadeSign, 2.4, 0.5, FX - 0.07, 3.1, -2.15, -Math.PI / 2);
+    // 🥊 오늘의 순위 보드 (12-15 사용자: '4층에서도 보이게' → '부스 위는 4·5 숫자를 가려서, 샌드백 오른쪽 빈 곳에 보드처럼')
+    // 2층 전광판과 같은 그림(텍스처)을 다리 달린 스탠드 보드에. 부스 쪽(북서)을 살짝 바라봄
+    if (punchTex) {
+      const bw = 2.2, bh = bw * 580 / 1280, by = 1.45, ry = -Math.PI / 2 - 0.35, st = new THREE.Group();
+      st.position.set(9.0, 0, 4.2); st.rotation.y = ry; group.add(st);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.12, bh + 0.12, 0.06), M.black); frame.position.set(0, by, -0.035); st.add(frame);
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: punchTex })); scr.position.set(0, by, 0.001); st.add(scr);
+      for (const e of [-1, 1]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, by, 0.06), M.metal); leg.position.set(e * (bw / 2 - 0.2), by / 2, -0.04); st.add(leg);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, 0.6), M.metal); foot.position.set(e * (bw / 2 - 0.2), 0.02, -0.04); st.add(foot);
+      }
+      st.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      col(8.5, 3.6, 9.6, 4.8);
+    }
   }
 
   // ---------- 옥상 테라스 ----------
